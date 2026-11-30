@@ -99,7 +99,7 @@ function shell(page, title, body, reader = false) {
   const base = '../'.repeat(page.split('/').length - 1) || './';
   const links = [...groups].map(([g, docs]) => `<a href="${link(docs[0], base)}">${escape(g)}</a>`).join('');
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer"><meta name="description" content="DotNetGuide：C#/.NET/.NET Core 学习、工作、面试指南">
+<meta name="referrer" content="no-referrer"><meta name="description" content="DotNetGuide：C#/.NET/.NET Core 学习、工作、面试指南。${escape(intro)}">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <title>${escape(title)} | DotNetGuide</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23512bd4'/%3E%3Ctext x='16' y='22' font-size='15' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'%3E.N%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="${base}style.css"><script src="${base}app.js"></script></head>
@@ -118,13 +118,13 @@ ${body(base)}
 <footer class="site-foot"><p>DotNetGuide · C#/.NET/.NET Core 学习、工作、面试指南</p><p>内容源自 <a href="${repo}" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>，更新于 ${updated}</p></footer></body></html>`;
 }
 
-const quote = load(overview.html)('blockquote').first().text().trim();
+const intro = '记录、收集和总结 C#/.NET/.NET Core 基础知识、学习路线、开发实战、编程技巧练习、学习视频、文章、书籍、项目框架、社区组织、开发必备工具、技术前沿周刊、常见面试题、面试须知、简历模板、人才招聘，以及自己在学习和工作中的一些微薄见解。';
 write('index.html', shell('index.html', '首页', base => `<main>
 <section class="hero"><div class="glow" aria-hidden="true"></div>
-<p class="pill"><span></span>开源 · 免费 · 随仓库自动更新</p>
+<p class="pill"><span></span>学习路线 · 开发实战 · 技术周刊 · 面试指南</p>
 <h1><span class="gradient">DotNetGuide</span></h1>
 <p class="tagline">C#/.NET/.NET Core 学习、工作、面试指南</p>
-<p class="sub">${escape(quote || '让现在的自己不再迷茫')}</p>
+<p class="sub">${escape(intro)}</p>
 <button class="hero-search" data-search>${svg.search}<span>搜索 ${index.length} 个知识点…</span><kbd>Ctrl K</kbd></button>
 <div class="actions"><a class="btn primary" href="${link(overview, base)}">开始阅读 ${svg.arrow}</a><a class="btn ghost" href="${repo}" target="_blank" rel="noopener noreferrer">${svg.github} GitHub</a></div>
 <dl class="stats"><div><dt>${catalog.length}</dt><dd>专题文档</dd></div><div><dt>${index.length}</dt><dd>可检索章节</dd></div><div><dt>${updated}</dt><dd>最近更新</dd></div></dl>

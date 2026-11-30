@@ -24,7 +24,7 @@ kbd{font:600 11px/1 var(--mono);color:var(--text-3);border:1px solid var(--line)
 .hero h1{margin:0;font-size:clamp(48px,9vw,96px);line-height:1.05;letter-spacing:-.045em;font-weight:800}
 .gradient{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .tagline{margin:22px 0 8px;font-size:clamp(20px,2.6vw,28px);font-weight:700;letter-spacing:-.01em}
-.sub{margin:0 auto;color:var(--text-2);font-size:17px}
+.sub{max-width:760px;margin:0 auto;color:var(--text-2);font-size:16px;line-height:1.85;text-wrap:balance}
 .hero-search{display:flex;align-items:center;gap:12px;width:min(560px,100%);height:56px;margin:40px auto 0;padding:0 16px 0 20px;border:1px solid var(--line);border-radius:16px;background:var(--bg-elv);color:var(--text-3);font-size:16px;box-shadow:var(--shadow);transition:.2s}.hero-search span{margin-right:auto}.hero-search:hover{border-color:var(--brand);transform:translateY(-1px)}.hero-search svg{width:20px;height:20px;color:var(--brand)}
 .actions{display:flex;justify-content:center;gap:12px;margin-top:22px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 22px;border-radius:99px;font-weight:600;font-size:15px;transition:.2s}
