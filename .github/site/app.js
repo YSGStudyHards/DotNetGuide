@@ -20,6 +20,12 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#sidebar')?.addEventListener('click', e => { if (e.target.closest('a')) toggleMenu(false); });
   $('#sidebar [aria-current]')?.scrollIntoView({ block: 'center' });
 
+  const more = $('.more'), moreBtn = more?.querySelector('button');
+  const setMore = open => { more?.classList.toggle('open', open); moreBtn?.setAttribute('aria-expanded', open); };
+  moreBtn?.addEventListener('click', () => setMore(!more.classList.contains('open')));
+  document.addEventListener('click', e => { if (more && !more.contains(e.target)) setMore(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setMore(false); });
+
   const top = $('#top');
   const tocLinks = [...document.querySelectorAll('.toc a')];
   const headings = tocLinks.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean);
@@ -27,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const onScroll = () => {
     ticking = false;
     top?.classList.toggle('show', scrollY > 600);
+    document.body.classList.toggle('scrolled', scrollY > 8);
     if (!headings.length) return;
     let current = headings[0];
     for (const h of headings) if (h.getBoundingClientRect().top < 120) current = h; else break;

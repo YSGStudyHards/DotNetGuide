@@ -10,11 +10,11 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
 const out = path.join(here, 'dist');
 const repo = 'https://github.com/YSGStudyHards/DotNetGuide';
+const repoPath = new URL(repo).pathname;
 const git = args => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
 const tracked = git(['ls-files', '-z']).split('\0').filter(Boolean);
 const sources = tracked.filter(f => /\.md$/i.test(f) && !f.split('/').some(s => s.startsWith('.')));
 const updated = git(['log', '-1', '--format=%cs']).trim();
-const route = f => `read/${f.slice(0, -3)}.html`;
 const encode = p => p.split('/').map(encodeURIComponent).join('/');
 const escape = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const write = (p, data) => {
@@ -24,130 +24,263 @@ const write = (p, data) => {
 };
 fs.rmSync(out, { recursive: true, force: true });
 
-const groupNames = { DotNet: '.NET 生态', Linux: 'Linux', '算法': '算法与面试' };
-const icons = [[/书籍/, '📚'], [/资讯/, '📰'], [/月刊/, '🗓️'], [/精选/, '🏆'], [/拾遗/, '🧩'], [/周刊/, '⚡'], [/linux/i, '🐧'], [/算法/, '🧮']];
-const iconFor = title => icons.find(([re]) => re.test(title))?.[1] ?? '📘';
-const svg = {
-  search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
-  github: '<svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>',
-  theme: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>',
-  menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
-  arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
-};
+const intro = '记录、收集和总结 C#/.NET/.NET Core 基础知识、学习路线、开发实战、编程技巧练习、学习视频、文章、书籍、项目框架、社区组织、开发必备工具、技术前沿周刊、常见面试题、面试须知、简历模板、人才招聘，以及自己在学习和工作中的一些微薄见解。';
 
-function localLink(value, file) {
-  const u = new URL(value, `${repo}/blob/main/${encode(file)}`);
+// Strings are Markdown files; regular expressions match README "##" sections.
+// "merge" sections only point at a column's document, so links to them go there instead of getting a page.
+// Anything not listed (new docs or README sections) is published automatically under "技术拓展".
+const columns = [
+  { key: 'roadmap', name: '学习路线', icon: 'map', desc: '从入门到进阶的 .NET 技术成长路径', items: [/学习路线/] },
+  { key: 'books', name: '学习书籍', icon: 'book', desc: '精选 C#/.NET 经典书籍，夯实技术基础', items: ['docs/DotNet/CsharpRecommendedBooks.md'], merge: [/推荐学习书籍/] },
+  { key: 'videos', name: '学习视频', icon: 'play', desc: 'C#、Blazor、WPF、Avalonia 等优质视频大全', items: [/学习视频/] },
+  { key: 'tutorials', name: '实战教程', icon: 'code', desc: '项目开发实战教程与编程技巧练习', items: [/开发实战教程/, /编程技巧练习/] },
+  { key: 'projects', name: '项目精选', icon: 'layers', desc: '优秀开源项目与框架，持续精选更新', items: ['docs/DotNet/DotNetProjectPicks.md', 'docs/DotNet/DotNetProjectMonthly.md', /优秀项目框架/] },
+  { key: 'weekly', name: '前沿周刊', icon: 'zap', desc: '每周 .NET 技术动态、文章与开源项目', items: ['docs/DotNet/DotNetWeekly.md', 'docs/DotNet/DotNetLatestNews.md'], merge: [/技术前沿周刊/] },
+  { key: 'interview', name: '面试宝典', icon: 'briefcase', desc: '高频面试题、算法题、面试经验与简历模板', items: [/面试宝典/, 'docs/算法/C#经典算法面试题.md', /面试经验/, /面试须知/, /简历模板/] },
+  { key: 'study', name: '拾遗补漏', icon: 'bulb', desc: '那些容易被忽略却很重要的知识点', items: ['docs/DotNet/DotNetStudy.md'], merge: [/拾遗补漏/] },
+];
+const moreGroups = [
+  { key: 'resources', name: '开发资源', icon: 'compass', items: [/优质学习资料/, /编程效率/, /工具软件/, /充电站/, /宝藏指南/, /社区组织/] },
+  { key: 'tech', name: '技术拓展', icon: 'grid', items: [] },
+];
+
+const ICONS = {
+  map: '<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7z"/><path d="M9 4v13M15 7v13"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+  play: '<rect x="2.5" y="4.5" width="19" height="15" rx="3.5"/><path d="m10 9 5 3-5 3z"/>',
+  code: '<path d="m8 8-4.5 4L8 16M16 8l4.5 4-4.5 4M13.5 5l-3 14"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+  zap: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h18"/>',
+  bulb: '<path d="M9 18h6M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.7V18h6v-2c0-.7.3-1.3.8-1.7A6.5 6.5 0 0 0 12 2.5z"/>',
+  compass: '<circle cx="12" cy="12" r="9.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
+  home: '<path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  theme: '<path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  chevron: '<path d="m9 6 6 6-6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/>',
+};
+const icon = (name, cls = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${ICONS[name]}</svg>`;
+const github = '<svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>';
+const logoSvg = id => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7b5cff"/><stop offset="1" stop-color="#3a1fb8"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#${id})"/><path d="M10 9h5.2a7 7 0 0 1 0 14H10z" fill="none" stroke="#fff" stroke-width="2.8" stroke-linejoin="round"/><circle cx="24.6" cy="22.4" r="2.3" fill="#5eead4"/></svg>`;
+
+const label = text => text.replace(/^[^\p{L}\p{N}]+/u, '').replace(/^C#\/\.NET\/\.NET Core\s*/, '').trim() || text;
+
+function render(file) {
+  const $ = load(marked.parse(fs.readFileSync(path.join(root, file), 'utf8')), null, false);
+  const slugger = new GithubSlugger();
+  $('h1, h2, h3, h4, h5, h6').each((_, el) => { $(el).attr('id', slugger.slug($(el).text().trim())); });
+  $('table').wrap('<div class="table-wrap"></div>');
+  $('img').attr({ loading: 'lazy', decoding: 'async' });
+  return $;
+}
+
+const docPages = new Map();
+const readmeIds = new Map();
+const htmlOf = ($, nodes) => nodes.map(n => $.html(n)).join('');
+const idsIn = ($, nodes) => nodes.flatMap(n => [n, ...$(n).find('[id]').toArray()]).map(n => $(n).attr('id')).filter(Boolean);
+
+for (const file of sources.filter(f => f !== 'README.md')) {
+  const $ = render(file);
+  const title = $('h1').first().text().trim() || path.basename(file, '.md');
+  docPages.set(file, { route: `read/${file.slice(0, -3)}.html`, title, label: label(title), file, source: `${repo}/blob/main/${encode(file)}`, html: $.html(), tocLevels: [2, 3] });
+}
+
+const $readme = render('README.md');
+const overview = { route: 'read/README.html', title: $readme('h1').first().text().trim() || 'DotNetGuide', label: '知识库总览', file: 'README.md', source: `${repo}/blob/main/README.md`, html: $readme.html(), tocLevels: [2] };
+const head = [], sections = [];
+for (const el of $readme.root().children().toArray()) {
+  if (el.name === 'h2') sections.push({ text: $readme(el).text().trim(), id: $readme(el).attr('id'), nodes: [el] });
+  else (sections.at(-1)?.nodes ?? head).push(el);
+}
+const introEnd = sections.findIndex(s => /目录导航/.test(s.text));
+const introNodes = [...head, ...sections.slice(0, introEnd + 1).flatMap(s => s.nodes)];
+const openSections = sections.slice(introEnd + 1);
+overview.indexHtml = htmlOf($readme, introNodes);
+for (const id of idsIn($readme, introNodes)) readmeIds.set(id, { page: overview, keepHash: true });
+
+const used = new Set();
+const routeKeys = new Set();
+function sectionPage(section) {
+  used.add(section);
+  let key = section.id.replace(/[^\p{L}\p{N}-]/gu, '').replace(/^-+/, '') || 'section';
+  while (routeKeys.has(key)) key += '-1';
+  routeKeys.add(key);
+  const [h2, ...rest] = section.nodes;
+  const page = { route: `read/guide/${key}.html`, title: section.text, label: label(section.text), file: 'README.md', source: `${repo}/blob/main/README.md#${encodeURIComponent(section.id)}`, html: `<h1 id="${escape(section.id)}">${$readme(h2).html()}</h1>` + htmlOf($readme, rest), tocLevels: [3, 4] };
+  for (const id of idsIn($readme, section.nodes)) readmeIds.set(id, { page, keepHash: true });
+  return page;
+}
+function resolve(item) {
+  if (typeof item === 'string') {
+    const page = docPages.get(item);
+    if (!page || used.has(page)) return null;
+    used.add(page);
+    return page;
+  }
+  const section = openSections.find(s => !used.has(s) && item.test(s.text));
+  return section ? sectionPage(section) : null;
+}
+for (const group of [...columns, ...moreGroups]) group.pages = group.items.map(resolve).filter(Boolean);
+for (const column of columns) {
+  for (const re of column.merge ?? []) {
+    const section = openSections.find(s => !used.has(s) && re.test(s.text));
+    if (!section || !column.pages.length) continue;
+    used.add(section);
+    for (const id of idsIn($readme, section.nodes)) readmeIds.set(id, { page: column.pages[0], keepHash: false });
+  }
+}
+const tech = moreGroups.find(g => g.key === 'tech');
+for (const section of openSections) if (!used.has(section)) tech.pages.push(sectionPage(section));
+for (const page of docPages.values()) if (!used.has(page)) { used.add(page); tech.pages.push(page); }
+const liveColumns = columns.filter(c => c.pages.length);
+const liveMore = moreGroups.filter(g => g.pages.length);
+const groups = [...liveColumns, ...liveMore];
+for (const g of groups) for (const p of g.pages) p.group = g;
+const pages = [overview, ...groups.flatMap(g => g.pages)];
+
+function localLink(value, file, pageRoute) {
+  let u;
+  try { u = new URL(value, `${repo}/blob/main/${encode(file)}`); } catch { return value; }
   if (u.origin !== 'https://github.com') return value;
   const pathname = decodeURIComponent(u.pathname);
-  const repoPath = new URL(repo).pathname;
   const target = pathname.replace(/\/$/, '') === repoPath ? 'README.md'
     : pathname.startsWith(`${repoPath}/blob/main/`) ? pathname.slice(`${repoPath}/blob/main/`.length) : null;
   if (!target) return value;
-  const relative = p => encode(path.posix.relative(path.posix.dirname(route(file)), p));
-  if (sources.includes(target)) return relative(route(target)) + u.hash;
-  if (target.startsWith('assets/') && tracked.includes(target)) return relative(target) + u.hash;
+  const rel = p => encode(path.posix.relative(path.posix.dirname(pageRoute), p));
+  if (target === 'README.md') {
+    const hit = readmeIds.get(decodeURIComponent(u.hash.slice(1)));
+    return hit ? rel(hit.page.route) + (hit.keepHash ? u.hash : '') : rel(overview.route) + u.hash;
+  }
+  if (docPages.has(target)) return rel(docPages.get(target).route) + u.hash;
+  if (target.startsWith('assets/') && tracked.includes(target)) return rel(target) + u.hash;
   return u.href;
 }
 
-const catalog = [];
 const index = [];
-for (const file of sources) {
-  const $ = load(marked.parse(fs.readFileSync(path.join(root, file), 'utf8')), null, false);
-  const title = $('h1').first().text().trim() || path.basename(file, '.md');
-  const toc = [];
-  const slugger = new GithubSlugger();
-  $('a[href], img[src]').each((_, el) => {
-    const attr = el.name === 'img' ? 'src' : 'href';
-    const value = $(el).attr(attr);
-    if (!value) return;
-    const next = localLink(value, file);
-    $(el).attr(attr, next);
-    if (el.name === 'img') $(el).attr({ loading: 'lazy', decoding: 'async' });
-    else if (/^https?:/.test(next)) $(el).attr({ target: '_blank', rel: 'noopener noreferrer' });
-  });
-  $('table').wrap('<div class="table-wrap"></div>');
-  let section = { title, id: '', body: '' };
+function indexPage(page) {
+  const $ = load(page.indexHtml ?? page.html, null, false);
+  const where = page.group ? `${page.group.name} · ${page.label}` : page.label;
+  let entry = { title: page.title, id: '', body: '' };
   const flush = () => {
-    if (section.id || section.body.trim()) index.push({ title: section.title, body: section.body.replace(/\s+/g, ' ').trim(), doc: title, url: encode(route(file)) + (section.id ? '#' + encodeURIComponent(section.id) : '') });
+    const body = entry.body.replace(/\s+/g, ' ').trim();
+    if (entry.id || body) index.push({ title: entry.title, body, doc: where, url: encode(page.route) + (entry.id ? '#' + encodeURIComponent(entry.id) : '') });
   };
   $.root().children().each((_, el) => {
     const text = $(el).text().trim();
-    if (/^h[1-6]$/.test(el.name)) {
-      flush();
-      const id = slugger.slug(text);
-      const level = Number(el.name[1]);
-      $(el).attr('id', id);
-      if (level > 1) $(el).prepend(`<a class="anchor" href="#${encodeURIComponent(id)}" aria-hidden="true">#</a>`);
-      section = { title: text, id, body: '' };
-      if (level === 2 || level === 3) toc.push({ id, text, level });
-    } else section.body += ' ' + text;
+    if (/^h[1-6]$/.test(el.name)) { flush(); entry = { title: text, id: $(el).attr('id'), body: '' }; }
+    else entry.body += ' ' + text;
   });
   flush();
-  const description = $('p, blockquote').toArray().map(el => $(el).text().trim()).find(t => t.length > 8) ?? '';
-  const dir = path.posix.dirname(file);
-  const group = file === 'README.md' ? '入门指南' : groupNames[dir.split('/').pop()] ?? dir.split('/').pop();
-  catalog.push({ file, title, toc, html: $.html(), group, description, sections: $('h2, h3').length });
 }
 
-const overview = catalog.find(d => d.file === 'README.md');
-const groups = Map.groupBy(catalog, d => d.group);
-const short = d => d === overview ? '知识库总览' : d.title.replace(/^C#\/\.NET\/\.NET Core/, '') || d.title;
-const clip = (s, n) => s.length > n ? s.slice(0, n) + '…' : s;
-const link = (d, base) => base + encode(route(d.file));
+for (const page of pages) {
+  const $ = load(page.html, null, false);
+  $('a[href], img[src]').each((_, el) => {
+    const attr = el.name === 'img' ? 'src' : 'href';
+    const next = localLink($(el).attr(attr), page.file, page.route);
+    $(el).attr(attr, next);
+    if (el.name === 'a' && /^https?:/.test(next)) $(el).attr({ target: '_blank', rel: 'noopener noreferrer' });
+  });
+  page.toc = [];
+  $('h1, h2, h3, h4, h5, h6').each((i, el) => {
+    const level = Number(el.name[1]);
+    const id = $(el).attr('id');
+    if (page.tocLevels.includes(level)) page.toc.push({ id, text: $(el).text().trim(), level: page.tocLevels.indexOf(level) });
+    if (level > 1) $(el).prepend(`<a class="anchor" href="#${encodeURIComponent(id)}" aria-hidden="true" tabindex="-1">#</a>`);
+  });
+  page.sections = $('h2, h3, h4').length;
+  page.rendered = $.html();
+  indexPage(page);
+}
 
-function shell(page, title, body, reader = false) {
+const link = (page, base) => base + encode(page.route);
+const first = g => g.pages[0];
+
+function topnav(base, current) {
+  const inMore = current && (current === overview || liveMore.includes(current.group));
+  return `<nav class="nav" aria-label="栏目">${liveColumns.map(c => `<a href="${link(first(c), base)}"${current?.group === c ? ' aria-current="true"' : ''}>${escape(c.name)}</a>`).join('')}
+<div class="more"><button type="button" aria-haspopup="true" aria-expanded="false"${inMore ? ' aria-current="true"' : ''}>更多${icon('down')}</button><div class="mega">
+<a class="mega-top" href="${link(overview, base)}">${icon('home')}<span><b>知识库总览</b><small>完整 README 一站式浏览</small></span></a>
+<div class="mega-cols">${liveMore.map(g => `<div><p>${escape(g.name)}</p>${g.pages.map(p => `<a href="${link(p, base)}">${escape(p.label)}</a>`).join('')}</div>`).join('')}</div></div></div></nav>`;
+}
+function sidebar(base, current) {
+  const item = p => `<a href="${link(p, base)}"${p === current ? ' aria-current="page"' : ''}>${escape(p.label)}</a>`;
+  const group = g => g.pages.length === 1 && columns.includes(g)
+    ? `<a class="solo" data-c="${g.key}" href="${link(first(g), base)}"${first(g) === current ? ' aria-current="page"' : ''}><span class="ic">${icon(g.icon)}</span>${escape(g.name)}</a>`
+    : `<details data-c="${g.key}"${current?.group === g ? ' open' : ''}><summary><span class="ic">${icon(g.icon)}</span><span class="name">${escape(g.name)}</span>${icon('chevron', 'chev')}</summary><div>${g.pages.map(item).join('')}</div></details>`;
+  return `<aside class="sidebar" id="sidebar" aria-label="文档导航">
+<a class="solo" data-c="home" href="${link(overview, base)}"${current === overview ? ' aria-current="page"' : ''}><span class="ic">${icon('home')}</span>知识库总览</a>
+<p class="side-label">核心栏目</p>${liveColumns.map(group).join('')}
+<p class="side-label">更多内容</p>${liveMore.map(group).join('')}</aside>`;
+}
+
+function shell(page, title, current, body) {
   const base = '../'.repeat(page.split('/').length - 1) || './';
-  const links = [...groups].map(([g, docs]) => `<a href="${link(docs[0], base)}">${escape(g)}</a>`).join('');
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer"><meta name="description" content="DotNetGuide：C#/.NET/.NET Core 学习、工作、面试指南。${escape(intro)}">
+<meta name="referrer" content="no-referrer"><meta name="description" content="DotNetGuide：C#/.NET/.NET Core 学习、工作、面试指南。${escape(intro)}"><meta name="theme-color" content="#512bd4">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-<title>${escape(title)} | DotNetGuide</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23512bd4'/%3E%3Ctext x='16' y='22' font-size='15' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'%3E.N%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="${base}style.css"><script src="${base}app.js"></script></head>
-<body class="${reader ? 'is-reader' : 'is-home'}" data-base="${base}">
+<title>${escape(title)}</title><link rel="icon" href="${base}logo.svg" type="image/svg+xml"><link rel="stylesheet" href="${base}style.css"><script src="${base}app.js"></script></head>
+<body class="${current ? 'is-reader' : 'is-home'}" data-base="${base}">
 <header class="topbar"><div class="bar">
-${reader ? `<button class="icon-btn menu" id="menu" aria-label="打开文档导航">${svg.menu}</button>` : ''}
-<a class="brand" href="${base}index.html"><span class="logo">.N</span><span>DotNet<b>Guide</b></span></a>
-<nav class="links" aria-label="主导航">${links}</nav>
-<button class="search-trigger" data-search>${svg.search}<span>搜索文档</span><kbd>Ctrl K</kbd></button>
-<button class="icon-btn" id="theme" aria-label="切换深色模式">${svg.theme}</button>
-<a class="icon-btn" href="${repo}" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库">${svg.github}</a>
+<button class="icon-btn menu" id="menu" aria-label="打开导航" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button>
+<a class="brand" href="${base}index.html" aria-label="DotNetGuide 首页">${logoSvg('lg-top')}<span>DotNet<b>Guide</b></span></a>
+${topnav(base, current)}
+<div class="tools"><button class="search-trigger" data-search aria-label="搜索文档">${icon('search')}<span>搜索文档</span><kbd>Ctrl K</kbd></button>
+<button class="icon-btn" id="theme" aria-label="切换深色模式">${icon('theme')}</button>
+<a class="icon-btn" href="${repo}" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库">${github}</a></div>
 </div></header>
+<div class="backdrop" id="backdrop"></div>
 ${body(base)}
-<dialog id="search"><div class="search-box">${svg.search}<input type="search" aria-label="搜索关键词" placeholder="搜索标题或正文，例如：异步、EF Core、面试"><button id="close">Esc</button></div>
+<dialog id="search" aria-label="搜索文档"><div class="search-box">${icon('search')}<input type="search" aria-label="搜索关键词" placeholder="搜索标题或正文，例如：异步、EF Core、面试题"><button id="close">Esc</button></div>
 <div id="results" role="listbox" aria-live="polite"></div><footer class="search-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span></footer></dialog>
-<footer class="site-foot"><p>DotNetGuide · C#/.NET/.NET Core 学习、工作、面试指南</p><p>内容源自 <a href="${repo}" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>，更新于 ${updated}</p></footer></body></html>`;
+</body></html>`;
 }
 
-const intro = '记录、收集和总结 C#/.NET/.NET Core 基础知识、学习路线、开发实战、编程技巧练习、学习视频、文章、书籍、项目框架、社区组织、开发必备工具、技术前沿周刊、常见面试题、面试须知、简历模板、人才招聘，以及自己在学习和工作中的一些微薄见解。';
-write('index.html', shell('index.html', '首页', base => `<main>
-<section class="hero"><div class="glow" aria-hidden="true"></div>
-<p class="pill"><span></span>学习路线 · 开发实战 · 技术周刊 · 面试指南</p>
-<h1><span class="gradient">DotNetGuide</span></h1>
-<p class="tagline">C#/.NET/.NET Core 学习、工作、面试指南</p>
-<p class="sub">${escape(intro)}</p>
-<button class="hero-search" data-search>${svg.search}<span>搜索 ${index.length} 个知识点…</span><kbd>Ctrl K</kbd></button>
-<div class="actions"><a class="btn primary" href="${link(overview, base)}">开始阅读 ${svg.arrow}</a><a class="btn ghost" href="${repo}" target="_blank" rel="noopener noreferrer">${svg.github} GitHub</a></div>
-<dl class="stats"><div><dt>${catalog.length}</dt><dd>专题文档</dd></div><div><dt>${index.length}</dt><dd>可检索章节</dd></div><div><dt>${updated}</dt><dd>最近更新</dd></div></dl>
-</section>
-<section class="block"><div class="head"><h2>专题文档</h2><p>按主题系统阅读，每篇都与仓库内容同步</p></div>
-<div class="grid">${catalog.map(d => `<a class="card" href="${link(d, base)}"><span class="emoji">${d === overview ? '🧭' : iconFor(d.title)}</span><h3>${escape(d === overview ? '学习、工作、面试总指南' : short(d))}</h3><p>${escape(clip(d.description || '持续收录中，敬请期待。', 64))}</p><span class="meta">${escape(d.group)}${d.sections ? ` · ${d.sections} 个章节` : ''}</span></a>`).join('')}</div></section>
-<section class="block"><div class="head"><h2>知识库速览</h2><p>一键直达总览中的各个板块</p></div>
-<div class="chips">${overview.toc.filter(h => h.level === 2).map(h => `<a href="${link(overview, base)}#${encodeURIComponent(h.id)}">${escape(h.text)}</a>`).join('')}</div></section>
-</main>`));
+const footer = base => `<footer class="site-foot"><div class="foot-inner">
+<div class="foot-brand"><a class="brand" href="${base}index.html">${logoSvg('lg-foot')}<span>DotNet<b>Guide</b></span></a><p>C#/.NET/.NET Core 学习、工作、面试指南。内容与 GitHub 仓库自动同步。</p></div>
+<div><p>学习成长</p>${liveColumns.slice(0, 4).map(c => `<a href="${link(first(c), base)}">${escape(c.name)}</a>`).join('')}</div>
+<div><p>项目与求职</p>${liveColumns.slice(4).map(c => `<a href="${link(first(c), base)}">${escape(c.name)}</a>`).join('')}</div>
+<div><p>社区</p><a href="${repo}" target="_blank" rel="noopener noreferrer">GitHub 仓库</a><a href="${repo}/issues" target="_blank" rel="noopener noreferrer">Issues 投稿</a><a href="${link(overview, base)}">知识库总览</a></div>
+</div><p class="copy">© DotNetGuide · 最近更新 ${updated}</p></footer>`;
 
-catalog.forEach((d, i) => {
-  const prev = catalog[i - 1], next = catalog[i + 1];
-  write(route(d.file), shell(route(d.file), d.title, base => `<div class="backdrop" id="backdrop"></div><div class="layout">
-<aside class="sidebar" id="sidebar">${[...groups].map(([g, docs]) => `<section><p>${escape(g)}</p>${docs.map(x => `<a ${x === d ? 'aria-current="page"' : ''} href="${link(x, base)}">${escape(short(x))}</a>`).join('')}</section>`).join('')}</aside>
-<main class="content"><nav class="crumb"><a href="${base}index.html">首页</a><span>/</span>${escape(d.group)}</nav>
-<article class="prose">${d.html}</article>
-<nav class="pager">${prev ? `<a href="${link(prev, base)}"><small>上一篇</small>${escape(short(prev))}</a>` : '<span></span>'}${next ? `<a class="next" href="${link(next, base)}"><small>下一篇</small>${escape(short(next))}</a>` : ''}</nav>
-<p class="edit"><a href="${repo}/blob/main/${encode(d.file)}" target="_blank" rel="noopener noreferrer">${svg.github} 在 GitHub 上查看此页</a><span>更新于 ${updated}</span></p></main>
-<aside class="toc">${d.toc.length ? `<p>本页目录</p><nav>${d.toc.map(h => `<a class="l${h.level}" href="#${encodeURIComponent(h.id)}">${escape(h.text)}</a>`).join('')}</nav>` : ''}</aside>
-</div><button class="to-top" id="top" aria-label="回到顶部">↑</button>`, true));
+const sectionCount = g => g.pages.reduce((n, p) => n + p.sections, 0);
+write('index.html', shell('index.html', 'DotNetGuide · C#/.NET/.NET Core 学习、工作、面试指南', null, base => `${sidebar(base, null)}<main class="home">
+<section class="hero"><div class="aurora" aria-hidden="true"></div>
+<p class="eyebrow"><span></span>学习路线 · 开发实战 · 技术周刊 · 面试指南</p>
+<h1>DotNet<span>Guide</span></h1>
+<p class="tagline">C#/.NET/.NET Core 学习、工作、面试指南</p>
+<p class="intro">${escape(intro)}</p>
+<button class="hero-search" data-search>${icon('search')}<span>搜索 ${index.length} 个知识点…</span><kbd>Ctrl K</kbd></button>
+<div class="actions"><a class="btn primary" href="${link(liveColumns.length ? first(liveColumns[0]) : overview, base)}">开始学习${icon('arrow')}</a><a class="btn ghost" href="${link(overview, base)}">知识库总览</a></div>
+</section>
+<section class="stats" aria-label="知识库统计"><div><b>${liveColumns.length}</b><span>核心栏目</span></div><div><b>${pages.length}</b><span>专题页面</span></div><div><b>${index.length}</b><span>可检索章节</span></div><div><b>${updated}</b><span>最近更新</span></div></section>
+<section class="block"><div class="head"><p class="kicker">CORE TOPICS</p><h2>核心栏目</h2><p>聚焦 .NET 核心知识，按栏目系统学习</p></div>
+<div class="col-grid">${liveColumns.map(c => `<a class="col-card" data-c="${c.key}" href="${link(first(c), base)}"><span class="ic">${icon(c.icon)}</span><h3>${escape(c.name)}</h3><p>${escape(c.desc)}</p><span class="meta">${c.pages.length} 个专题${sectionCount(c) ? ` · ${sectionCount(c)} 个章节` : ''}${icon('arrow')}</span></a>`).join('')}</div></section>
+<section class="block"><div class="head"><p class="kicker">MORE</p><h2>更多内容</h2><p>开发资源与技术拓展，构建完整知识体系</p></div>
+<div class="more-grid">${liveMore.map(g => `<div class="more-card" data-c="${g.key}"><div class="more-head"><span class="ic">${icon(g.icon)}</span><h3>${escape(g.name)}</h3><small>${g.pages.length} 个专题</small></div><div class="chips">${g.pages.map(p => `<a href="${link(p, base)}">${escape(p.label)}</a>`).join('')}</div></div>`).join('')}</div></section>
+<section class="cta"><div><h2>一起共建 .NET 知识库</h2><p>欢迎在 Issues 投稿、推荐优质资源，或直接提交 PR。你的每一颗 Star 都是最大的鼓励。</p></div>
+<div class="actions"><a class="btn light" href="${repo}" target="_blank" rel="noopener noreferrer">${icon('star')}Star on GitHub</a><a class="btn outline" href="${repo}/issues" target="_blank" rel="noopener noreferrer">参与投稿</a></div></section>
+</main>${footer(base)}`));
+
+pages.forEach((page, i) => {
+  const prev = pages[i - 1], next = pages[i + 1];
+  write(page.route, shell(page.route, `${page.label} | DotNetGuide`, page, base => `<div class="layout">${sidebar(base, page)}
+<main class="content"><nav class="crumb" aria-label="面包屑"><a href="${base}index.html">首页</a>${icon('chevron')}${page.group ? `<span>${escape(page.group.name)}</span>${icon('chevron')}` : ''}<span aria-current="page">${escape(page.label)}</span></nav>
+<article class="prose">${page.rendered}</article>
+<div class="page-meta"><a href="${page.source}" target="_blank" rel="noopener noreferrer">${icon('edit')}在 GitHub 上查看此页</a><span>最近更新：${updated}</span></div>
+<nav class="pager" aria-label="翻页">${prev ? `<a href="${link(prev, base)}"><small>上一篇</small><span>${escape(prev.label)}</span></a>` : '<span></span>'}${next ? `<a class="next" href="${link(next, base)}"><small>下一篇</small><span>${escape(next.label)}</span></a>` : ''}</nav></main>
+<aside class="toc" aria-label="本页目录">${page.toc.length ? `<p>本页目录</p><nav>${page.toc.map(h => `<a class="l${h.level}" href="#${encodeURIComponent(h.id)}">${escape(h.text)}</a>`).join('')}</nav>` : ''}</aside>
+</div><button class="to-top" id="top" aria-label="回到顶部">${icon('arrow')}</button>`));
 });
 
+write('logo.svg', logoSvg('lg').replace('<svg class="logo"', '<svg xmlns="http://www.w3.org/2000/svg"'));
 write('search.json', JSON.stringify(index));
 for (const f of ['style.css', 'app.js']) fs.copyFileSync(path.join(here, f), path.join(out, f));
 for (const f of tracked.filter(f => f.startsWith('assets/'))) write(f, fs.readFileSync(path.join(root, f)));
-console.log(`Built ${catalog.length} documents and ${index.length} searchable sections.`);
+console.log(`Built ${pages.length} pages in ${groups.length} groups with ${index.length} searchable sections.`);
