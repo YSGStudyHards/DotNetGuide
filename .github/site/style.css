@@ -221,7 +221,8 @@ html[data-accent=violet] .swatches [data-accent=violet],html[data-accent=ocean] 
 .table-wrap{overflow-x:auto;margin:22px 0;border:1px solid var(--line);border-radius:14px}.prose table{border-collapse:collapse;width:100%;font-size:14px}.prose th{background:var(--bg-alt);text-align:left;font-weight:600}.prose td,.prose th{padding:11px 16px;border-bottom:1px solid var(--line)}.prose tr:last-child td{border-bottom:0}
 
 pre .copy{position:absolute;top:10px;right:10px;padding:3px 10px;border-radius:8px;border:1px solid #ffffff22;background:#ffffff10;color:#c8c6d8;font:500 12px var(--font);opacity:0;transition:.15s}
-pre:hover .copy,pre .copy:focus-visible{opacity:1}pre .copy:hover{background:#ffffff22;color:#fff}
+pre:hover .copy,pre .copy:focus-visible{opacity:1}
+@media (hover:none){pre .copy{opacity:1}}pre .copy:hover{background:#ffffff22;color:#fff}
 .prose img.zoomable{cursor:zoom-in;transition:transform .2s}.prose img.zoomable:hover{transform:scale(1.01)}
 dialog.zoom{width:auto;max-width:94vw;max-height:92vh;margin:auto;padding:0;border:0;border-radius:14px;background:transparent;box-shadow:none;cursor:zoom-out}
 dialog.zoom[open]{display:block}dialog.zoom img{display:block;max-width:94vw;max-height:92vh;width:auto;height:auto;border-radius:14px}
@@ -235,7 +236,7 @@ dialog.zoom[open]{display:block}dialog.zoom img{display:block;max-width:94vw;max
 dialog{width:min(680px,calc(100vw - 32px));max-height:min(640px,calc(100vh - 120px));margin:80px auto auto;padding:0;border:1px solid var(--line);border-radius:20px;background:var(--bg-elv);color:var(--text);box-shadow:0 32px 96px #0a061f59;overflow:hidden}
 dialog[open]{display:flex;flex-direction:column;animation:pop .18s ease-out}
 dialog::backdrop{background:#0b0a1270;backdrop-filter:blur(6px)}@keyframes pop{from{opacity:0;transform:scale(.97) translateY(-8px)}}
-.search-box{display:flex;align-items:center;gap:12px;padding:0 16px 0 20px;height:62px;border-bottom:1px solid var(--line)}
+.search-box{flex:none;display:flex;align-items:center;gap:12px;padding:0 16px 0 20px;height:62px;border-bottom:1px solid var(--line)}
 .search-box svg{width:20px;height:20px;color:var(--brand)}
 .search-box input{flex:1;height:100%;border:0;outline:0;background:none;color:var(--text);font:16px var(--font)}
 .search-box input::-webkit-search-cancel-button{display:none}
@@ -245,7 +246,7 @@ dialog::backdrop{background:#0b0a1270;backdrop-filter:blur(6px)}@keyframes pop{f
 #results a[aria-selected=true]{background:var(--brand-soft);border-color:var(--brand-line)}
 #results small{font-size:12px;color:var(--text-3)}#results strong{font-size:15px}#results span{font-size:13px;color:var(--text-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #results mark{background:none;color:var(--brand);font-weight:700}.hint{text-align:center;color:var(--text-3);padding:36px 0;margin:0;font-size:14px}
-.search-foot{display:flex;gap:18px;padding:10px 20px;border-top:1px solid var(--line);font-size:12px;color:var(--text-3)}.search-foot kbd{margin-right:3px}
+.search-foot{flex:none;display:flex;gap:18px;padding:10px 20px;border-top:1px solid var(--line);font-size:12px;color:var(--text-3)}.search-foot kbd{margin-right:3px}
 .backdrop{display:none}
 
 /* responsive */
@@ -271,5 +272,11 @@ dialog::backdrop{background:#0b0a1270;backdrop-filter:blur(6px)}@keyframes pop{f
   .col-grid{grid-template-columns:1fr}.block{padding:64px 16px 0}
   .content{padding:20px 20px 56px}.prose h1{font-size:28px}.prose h2{font-size:21px}.anchor{display:none}
   .pager{grid-template-columns:1fr}.pager .next{grid-column:1}
+  .bar{padding:0 10px;gap:4px}.tools{gap:2px}.brand{font-size:17px}
+  .theme-panel{position:fixed;top:calc(var(--top) + 8px);left:12px;right:12px;width:auto}
+  .prose pre{margin:18px -4px;padding:16px;font-size:12.5px;border-radius:12px}
+  .to-top{right:14px;bottom:14px;width:38px;height:38px}
+  dialog{margin-top:12px;max-height:calc(100dvh - 24px)}.search-foot{display:none}
+  .cta h2{font-size:23px}.foot-inner{padding:40px 20px 24px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

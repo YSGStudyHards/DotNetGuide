@@ -161,6 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
   input.onkeydown = e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); select(selected + (e.key === 'ArrowDown' ? 1 : -1)); }
     if (e.key === 'Enter') results.querySelectorAll('a')[selected]?.click();
+    if (e.key === 'Escape') { e.preventDefault(); dialog.close(); }
   };
   document.addEventListener('keydown', e => {
     const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
