@@ -334,3 +334,7 @@ dialog::backdrop{background:#0b0a1270;backdrop-filter:blur(6px)}@keyframes pop{f
   .cat-stats span{min-width:0;padding:12px 14px}.cat-stats b{font-size:21px}
 }
 .mtoc summary em{margin-left:6px}
+.prose h1.titled{display:flex;align-items:flex-start;gap:14px}
+.title-ic{width:44px;height:44px;margin-top:2px;border-radius:13px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 22%,transparent)}
+.title-ic svg{width:23px;height:23px}
+@media (max-width:640px){.prose h1.titled{gap:10px}.title-ic{width:34px;height:34px;margin-top:1px;border-radius:10px}.title-ic svg{width:18px;height:18px}}

@@ -282,6 +282,19 @@ for (const page of pages) {
     if (!page.presetToc && page.tocLevels.includes(level)) page.toc.push({ id, text: $(el).text().trim(), level: page.tocLevels.indexOf(level) });
     if (level > 1) $(el).prepend(`<a class="anchor" href="#${encodeURIComponent(id)}" aria-hidden="true" tabindex="-1">#</a>`);
   });
+  // Unified title icon: drop leading emoji (rendered inconsistently across platforms) and prepend the column icon.
+  const h1 = $('h1').first();
+  if (h1.length) {
+    const lead = /^[\s\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f\u20e3]+/u;
+    let node = h1[0].firstChild;
+    while (node && node.type === 'text' && lead.test(node.data)) {
+      node.data = node.data.replace(lead, '');
+      if (node.data) break;
+      const next = node.next; $(node).remove(); node = next;
+    }
+    const g = page.group;
+    h1.addClass('titled').prepend(`<span class="ic title-ic" data-c="${g?.key ?? 'home'}" aria-hidden="true">${icon(g?.icon ?? 'home')}</span>`);
+  }
   page.sections = $('h2, h3, h4').length;
   page.rendered = $.html();
   indexPage(page);
