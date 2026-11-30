@@ -1,0 +1,11 @@
+{
+  "name": "dotnetguide-docs",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": {
+    "cheerio": "1.0.0",
+    "github-slugger": "2.0.0",
+    "marked": "15.0.12"
+  }
+}
