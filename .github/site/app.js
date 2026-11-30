@@ -1,18 +1,32 @@
-(() => {
-  let saved = null;
-  try { saved = localStorage.getItem('theme'); } catch {}
-  document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+const prefs = (() => {
+  const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  const root = document.documentElement;
+  const apply = () => {
+    const mode = get('theme') || 'auto';
+    root.dataset.theme = mode === 'auto' ? (dark.matches ? 'dark' : 'light') : mode;
+    root.dataset.mode = mode;
+    root.dataset.accent = get('accent') || 'violet';
+  };
+  apply();
+  dark.addEventListener('change', apply);
+  return { set: (k, v) => { set(k, v); apply(); } };
 })();
 
 document.addEventListener('DOMContentLoaded', () => {
   const $ = s => document.querySelector(s);
   const base = document.body.dataset.base;
 
-  $('#theme').onclick = () => {
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = next;
-    try { localStorage.setItem('theme', next); } catch {}
+  const popup = (wrap, btn) => {
+    const set = open => { wrap?.classList.toggle('open', open); btn?.setAttribute('aria-expanded', open); };
+    btn?.addEventListener('click', () => set(!wrap.classList.contains('open')));
+    document.addEventListener('click', e => { if (wrap && !wrap.contains(e.target)) set(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
   };
+  popup($('.theme-wrap'), $('#theme'));
+  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => prefs.set('theme', b.dataset.mode)));
+  document.querySelectorAll('.swatches [data-accent]').forEach(b => b.addEventListener('click', () => prefs.set('accent', b.dataset.accent)));
 
   const toggleMenu = open => document.body.classList.toggle('menu-open', open);
   $('#menu')?.addEventListener('click', () => toggleMenu(!document.body.classList.contains('menu-open')));
@@ -20,13 +34,40 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#sidebar')?.addEventListener('click', e => { if (e.target.closest('a')) toggleMenu(false); });
   $('#sidebar [aria-current]')?.scrollIntoView({ block: 'center' });
 
-  const more = $('.more'), moreBtn = more?.querySelector('button');
-  const setMore = open => { more?.classList.toggle('open', open); moreBtn?.setAttribute('aria-expanded', open); };
-  moreBtn?.addEventListener('click', () => setMore(!more.classList.contains('open')));
-  document.addEventListener('click', e => { if (more && !more.contains(e.target)) setMore(false); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') setMore(false); });
+  popup($('.more'), $('.more > button'));
+  $('.mtoc')?.addEventListener('click', e => { if (e.target.closest('a')) e.currentTarget.open = false; });
 
-  const top = $('#top');
+  document.querySelectorAll('.prose pre').forEach(pre => {
+    const btn = document.createElement('button');
+    btn.className = 'copy';
+    btn.type = 'button';
+    btn.textContent = '复制';
+    btn.onclick = async () => {
+      try { await navigator.clipboard.writeText(pre.querySelector('code')?.innerText ?? pre.innerText); btn.textContent = '已复制'; }
+      catch { btn.textContent = '复制失败'; }
+      setTimeout(() => { btn.textContent = '复制'; }, 1600);
+    };
+    pre.append(btn);
+  });
+
+  const zoom = document.createElement('dialog');
+  zoom.className = 'zoom';
+  zoom.setAttribute('aria-label', '图片预览');
+  zoom.onclick = () => zoom.close();
+  document.body.append(zoom);
+  document.querySelectorAll('.prose img').forEach(img => {
+    if (img.closest('a')) return;
+    img.classList.add('zoomable');
+    img.addEventListener('click', () => {
+      const big = img.cloneNode();
+      big.removeAttribute('width');
+      big.removeAttribute('class');
+      zoom.replaceChildren(big);
+      zoom.showModal();
+    });
+  });
+
+  const top = $('#top'), progress = document.body.classList.contains('is-reader') ? $('#progress') : null;
   const tocLinks = [...document.querySelectorAll('.toc a')];
   const headings = tocLinks.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean);
   let ticking = false;
@@ -34,6 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ticking = false;
     top?.classList.toggle('show', scrollY > 600);
     document.body.classList.toggle('scrolled', scrollY > 8);
+    if (progress) progress.style.transform = `scaleX(${Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight))})`;
     if (!headings.length) return;
     let current = headings[0];
     for (const h of headings) if (h.getBoundingClientRect().top < 120) current = h; else break;

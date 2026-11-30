@@ -14,7 +14,8 @@ const repoPath = new URL(repo).pathname;
 const git = args => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
 const tracked = git(['ls-files', '-z']).split('\0').filter(Boolean);
 const sources = tracked.filter(f => /\.md$/i.test(f) && !f.split('/').some(s => s.startsWith('.')));
-const updated = git(['log', '-1', '--format=%cs']).trim();
+const dateOf = (...paths) => git(['log', '-1', '--format=%cs', '--', ...paths]).trim();
+const updated = dateOf('.', ':!.github');
 const encode = p => p.split('/').map(encodeURIComponent).join('/');
 const escape = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const write = (p, data) => {
@@ -26,23 +27,27 @@ fs.rmSync(out, { recursive: true, force: true });
 
 const intro = '记录、收集和总结 C#/.NET/.NET Core 基础知识、学习路线、开发实战、编程技巧练习、学习视频、文章、书籍、项目框架、社区组织、开发必备工具、技术前沿周刊、常见面试题、面试须知、简历模板、人才招聘，以及自己在学习和工作中的一些微薄见解。';
 
-// Strings are Markdown files; regular expressions match README "##" sections.
+// Each item is [source, url slug]: strings are Markdown files, regular expressions match README "##" sections.
 // "merge" sections only point at a column's document, so links to them go there instead of getting a page.
 // Anything not listed (new docs or README sections) is published automatically under "技术拓展".
 const columns = [
-  { key: 'roadmap', name: '学习路线', icon: 'map', desc: '从入门到进阶的 .NET 技术成长路径', items: [/学习路线/] },
-  { key: 'books', name: '学习书籍', icon: 'book', desc: '精选 C#/.NET 经典书籍，夯实技术基础', items: ['docs/DotNet/CsharpRecommendedBooks.md'], merge: [/推荐学习书籍/] },
-  { key: 'videos', name: '学习视频', icon: 'play', desc: 'C#、Blazor、WPF、Avalonia 等优质视频大全', items: [/学习视频/] },
-  { key: 'tutorials', name: '实战教程', icon: 'code', desc: '项目开发实战教程与编程技巧练习', items: [/开发实战教程/, /编程技巧练习/] },
-  { key: 'projects', name: '项目精选', icon: 'layers', desc: '优秀开源项目与框架，持续精选更新', items: ['docs/DotNet/DotNetProjectPicks.md', 'docs/DotNet/DotNetProjectMonthly.md', /优秀项目框架/] },
-  { key: 'weekly', name: '前沿周刊', icon: 'zap', desc: '每周 .NET 技术动态、文章与开源项目', items: ['docs/DotNet/DotNetWeekly.md', 'docs/DotNet/DotNetLatestNews.md'], merge: [/技术前沿周刊/] },
-  { key: 'interview', name: '面试宝典', icon: 'briefcase', desc: '高频面试题、算法题、面试经验与简历模板', items: [/面试宝典/, 'docs/算法/C#经典算法面试题.md', /面试经验/, /面试须知/, /简历模板/] },
-  { key: 'study', name: '拾遗补漏', icon: 'bulb', desc: '那些容易被忽略却很重要的知识点', items: ['docs/DotNet/DotNetStudy.md'], merge: [/拾遗补漏/] },
+  { key: 'roadmap', name: '学习路线', icon: 'map', desc: '从入门到进阶的 .NET 技术成长路径', items: [[/学习路线/, 'index']] },
+  { key: 'books', name: '学习书籍', icon: 'book', desc: '精选 C#/.NET 经典书籍，夯实技术基础', items: [['docs/DotNet/CsharpRecommendedBooks.md', 'index']], merge: [/推荐学习书籍/] },
+  { key: 'videos', name: '学习视频', icon: 'play', desc: 'C#、Blazor、WPF、Avalonia 等优质视频大全', items: [[/学习视频/, 'index']] },
+  { key: 'tutorials', name: '实战教程', icon: 'code', desc: '项目开发实战教程与编程技巧练习', items: [[/开发实战教程/, 'index'], [/编程技巧练习/, 'exercises']] },
+  { key: 'projects', name: '项目精选', icon: 'layers', desc: '优秀开源项目与框架，持续精选更新', items: [['docs/DotNet/DotNetProjectPicks.md', 'index'], ['docs/DotNet/DotNetProjectMonthly.md', 'monthly'], [/优秀项目框架/, 'frameworks']] },
+  { key: 'weekly', name: '前沿周刊', icon: 'zap', desc: '每周 .NET 技术动态、文章与开源项目', items: [['docs/DotNet/DotNetWeekly.md', 'index'], ['docs/DotNet/DotNetLatestNews.md', 'news']], merge: [/技术前沿周刊/] },
+  { key: 'interview', name: '面试宝典', icon: 'briefcase', desc: '高频面试题、算法题、面试经验与简历模板', items: [[/面试宝典/, 'index'], ['docs/算法/C#经典算法面试题.md', 'algorithm'], [/面试经验/, 'experience'], [/面试须知/, 'tips'], [/简历模板/, 'resume']] },
+  { key: 'study', name: '拾遗补漏', icon: 'bulb', desc: '那些容易被忽略却很重要的知识点', items: [['docs/DotNet/DotNetStudy.md', 'index']], merge: [/拾遗补漏/] },
 ];
 const moreGroups = [
-  { key: 'resources', name: '开发资源', icon: 'compass', items: [/优质学习资料/, /编程效率/, /工具软件/, /充电站/, /宝藏指南/, /社区组织/] },
+  { key: 'resources', name: '开发资源', icon: 'compass', items: [[/优质学习资料/, 'materials'], [/编程效率/, 'productivity'], [/工具软件/, 'tools'], [/充电站/, 'recharge'], [/宝藏指南/, 'treasure'], [/社区组织/, 'community']] },
   { key: 'tech', name: '技术拓展', icon: 'grid', items: [] },
 ];
+// Friendly slugs for pages that land in "技术拓展"; unknown titles fall back to a generated slug.
+const techSlugs = [[/Web前端/, 'web'], [/AIGC|AI赋能/, 'ai'], [/设计模式/, 'design-patterns'], [/数据结构/, 'data-structures'], [/逻辑算法/, 'algorithms'],
+  [/非关系型数据库|NoSQL/i, 'nosql'], [/关系型数据库|SQL/, 'sql'], [/系统设计/, 'system-design'], [/操作系统/, 'os'], [/计算机网络/, 'network'],
+  [/容器/, 'containers'], [/DevOps/i, 'devops'], [/版本控制/, 'version-control'], [/Linux/i, 'linux']];
 
 const ICONS = {
   map: '<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7z"/><path d="M9 4v13M15 7v13"/>',
@@ -57,17 +62,21 @@ const ICONS = {
   grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
   home: '<path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-  theme: '<path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   chevron: '<path d="m9 6 6 6-6 6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  palette: '<path d="M12 21a9 9 0 1 1 9-9c0 2.5-2 3.5-3.5 3.5H15a2 2 0 0 0-1.5 3.3c.4.5.5 1.2-.2 1.7-.4.3-.8.5-1.3.5z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>',
+  monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
   edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/>',
 };
 const icon = (name, cls = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${ICONS[name]}</svg>`;
 const github = '<svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>';
-const logoSvg = id => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7b5cff"/><stop offset="1" stop-color="#3a1fb8"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#${id})"/><path d="M10 9h5.2a7 7 0 0 1 0 14H10z" fill="none" stroke="#fff" stroke-width="2.8" stroke-linejoin="round"/><circle cx="24.6" cy="22.4" r="2.3" fill="#5eead4"/></svg>`;
+const logoSvg = id => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse"><stop class="s1" offset="0" stop-color="#7b5cff"/><stop class="s2" offset="1" stop-color="#3a1fb8"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#${id})"/><path d="M10 9h5.2a7 7 0 0 1 0 14H10z" fill="none" stroke="#fff" stroke-width="2.8" stroke-linejoin="round"/><circle class="dot" cx="24.6" cy="22.4" r="2.3" fill="#5eead4"/></svg>`;
 
 const label = text => text.replace(/^[^\p{L}\p{N}]+/u, '').replace(/^C#\/\.NET\/\.NET Core\s*/, '').trim() || text;
 
@@ -88,11 +97,11 @@ const idsIn = ($, nodes) => nodes.flatMap(n => [n, ...$(n).find('[id]').toArray(
 for (const file of sources.filter(f => f !== 'README.md')) {
   const $ = render(file);
   const title = $('h1').first().text().trim() || path.basename(file, '.md');
-  docPages.set(file, { route: `read/${file.slice(0, -3)}.html`, title, label: label(title), file, source: `${repo}/blob/main/${encode(file)}`, html: $.html(), tocLevels: [2, 3] });
+  docPages.set(file, { title, date: dateOf(file), label: label(title), file, source: `${repo}/blob/main/${encode(file)}`, html: $.html(), tocLevels: [2, 3] });
 }
 
 const $readme = render('README.md');
-const overview = { route: 'read/README.html', title: $readme('h1').first().text().trim() || 'DotNetGuide', label: '知识库总览', file: 'README.md', source: `${repo}/blob/main/README.md`, html: $readme.html(), tocLevels: [2] };
+const overview = { route: 'overview.html', date: dateOf('README.md'), title: $readme('h1').first().text().trim() || 'DotNetGuide', label: '知识库总览', file: 'README.md', source: `${repo}/blob/main/README.md`, html: $readme.html(), tocLevels: [2] };
 const head = [], sections = [];
 for (const el of $readme.root().children().toArray()) {
   if (el.name === 'h2') sections.push({ text: $readme(el).text().trim(), id: $readme(el).attr('id'), nodes: [el] });
@@ -105,26 +114,22 @@ overview.indexHtml = htmlOf($readme, introNodes);
 for (const id of idsIn($readme, introNodes)) readmeIds.set(id, { page: overview, keepHash: true });
 
 const used = new Set();
-const routeKeys = new Set();
-function sectionPage(section) {
+function sectionPage(section, slug) {
   used.add(section);
-  let key = section.id.replace(/[^\p{L}\p{N}-]/gu, '').replace(/^-+/, '') || 'section';
-  while (routeKeys.has(key)) key += '-1';
-  routeKeys.add(key);
   const [h2, ...rest] = section.nodes;
-  const page = { route: `read/guide/${key}.html`, title: section.text, label: label(section.text), file: 'README.md', source: `${repo}/blob/main/README.md#${encodeURIComponent(section.id)}`, html: `<h1 id="${escape(section.id)}">${$readme(h2).html()}</h1>` + htmlOf($readme, rest), tocLevels: [3, 4] };
+  const page = { slug, fallback: section.id, date: overview.date, title: section.text, label: label(section.text), file: 'README.md', source: `${repo}/blob/main/README.md#${encodeURIComponent(section.id)}`, html: `<h1 id="${escape(section.id)}">${$readme(h2).html()}</h1>` + htmlOf($readme, rest), tocLevels: [3, 4] };
   for (const id of idsIn($readme, section.nodes)) readmeIds.set(id, { page, keepHash: true });
   return page;
 }
-function resolve(item) {
+function resolve([item, slug]) {
   if (typeof item === 'string') {
     const page = docPages.get(item);
     if (!page || used.has(page)) return null;
     used.add(page);
-    return page;
+    return Object.assign(page, { slug });
   }
   const section = openSections.find(s => !used.has(s) && item.test(s.text));
-  return section ? sectionPage(section) : null;
+  return section ? sectionPage(section, slug) : null;
 }
 for (const group of [...columns, ...moreGroups]) group.pages = group.items.map(resolve).filter(Boolean);
 for (const column of columns) {
@@ -137,11 +142,19 @@ for (const column of columns) {
 }
 const tech = moreGroups.find(g => g.key === 'tech');
 for (const section of openSections) if (!used.has(section)) tech.pages.push(sectionPage(section));
-for (const page of docPages.values()) if (!used.has(page)) { used.add(page); tech.pages.push(page); }
+for (const [file, page] of docPages) if (!used.has(page)) { used.add(page); tech.pages.push(Object.assign(page, { fallback: path.basename(file, '.md') })); }
 const liveColumns = columns.filter(c => c.pages.length);
 const liveMore = moreGroups.filter(g => g.pages.length);
 const groups = [...liveColumns, ...liveMore];
-for (const g of groups) for (const p of g.pages) p.group = g;
+const routes = new Set();
+for (const g of groups) for (const p of g.pages) {
+  p.group = g;
+  const base = p.slug ?? techSlugs.find(([re]) => re.test(p.title))?.[1] ?? (p.fallback.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'page');
+  let route = `${g.key}/${base}.html`;
+  for (let n = 2; routes.has(route); n++) route = `${g.key}/${base}-${n}.html`;
+  routes.add(route);
+  p.route = route;
+}
 const pages = [overview, ...groups.flatMap(g => g.pages)];
 
 function localLink(value, file, pageRoute) {
@@ -199,7 +212,7 @@ for (const page of pages) {
   indexPage(page);
 }
 
-const link = (page, base) => base + encode(page.route);
+const link = (page, base) => base + encode(page.route).replace(/(^|\/)index\.html$/, '$1');
 const first = g => g.pages[0];
 
 function topnav(base, current) {
@@ -227,12 +240,14 @@ function shell(page, title, current, body) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <title>${escape(title)}</title><link rel="icon" href="${base}logo.svg" type="image/svg+xml"><link rel="stylesheet" href="${base}style.css"><script src="${base}app.js"></script></head>
 <body class="${current ? 'is-reader' : 'is-home'}" data-base="${base}">
-<header class="topbar"><div class="bar">
+<header class="topbar"><div class="progress" id="progress"></div><div class="bar">
 <button class="icon-btn menu" id="menu" aria-label="打开导航" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button>
 <a class="brand" href="${base}index.html" aria-label="DotNetGuide 首页">${logoSvg('lg-top')}<span>DotNet<b>Guide</b></span></a>
 ${topnav(base, current)}
 <div class="tools"><button class="search-trigger" data-search aria-label="搜索文档">${icon('search')}<span>搜索文档</span><kbd>Ctrl K</kbd></button>
-<button class="icon-btn" id="theme" aria-label="切换深色模式">${icon('theme')}</button>
+<div class="theme-wrap"><button class="icon-btn" id="theme" aria-label="主题设置" aria-haspopup="true" aria-expanded="false">${icon('palette')}</button>
+<div class="theme-panel" id="theme-panel" role="dialog" aria-label="主题设置"><p>外观模式</p><div class="seg">${[['light', 'sun', '浅色'], ['dark', 'moon', '深色'], ['auto', 'monitor', '跟随系统']].map(([v, i, t]) => `<button data-mode="${v}">${icon(i)}${t}</button>`).join('')}</div>
+<p>主题色</p><div class="swatches">${[['violet', '.NET 紫'], ['ocean', '海洋蓝'], ['emerald', '翡翠绿'], ['sunset', '日落橙'], ['rose', '玫瑰粉']].map(([v, t]) => `<button data-accent="${v}" aria-label="${t}"><i></i><span>${t}</span></button>`).join('')}</div></div></div>
 <a class="icon-btn" href="${repo}" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库">${github}</a></div>
 </div></header>
 <div class="backdrop" id="backdrop"></div>
@@ -272,8 +287,9 @@ pages.forEach((page, i) => {
   const prev = pages[i - 1], next = pages[i + 1];
   write(page.route, shell(page.route, `${page.label} | DotNetGuide`, page, base => `<div class="layout">${sidebar(base, page)}
 <main class="content"><nav class="crumb" aria-label="面包屑"><a href="${base}index.html">首页</a>${icon('chevron')}${page.group ? `<span>${escape(page.group.name)}</span>${icon('chevron')}` : ''}<span aria-current="page">${escape(page.label)}</span></nav>
+${page.toc.length ? `<details class="mtoc"><summary>${icon('list')}本页目录${icon('chevron', 'chev')}</summary><nav>${page.toc.map(h => `<a class="l${h.level}" href="#${encodeURIComponent(h.id)}">${escape(h.text)}</a>`).join('')}</nav></details>` : ''}
 <article class="prose">${page.rendered}</article>
-<div class="page-meta"><a href="${page.source}" target="_blank" rel="noopener noreferrer">${icon('edit')}在 GitHub 上查看此页</a><span>最近更新：${updated}</span></div>
+<div class="page-meta"><a href="${page.source}" target="_blank" rel="noopener noreferrer">${icon('edit')}在 GitHub 上查看此页</a><span>最近更新：${page.date || updated}</span></div>
 <nav class="pager" aria-label="翻页">${prev ? `<a href="${link(prev, base)}"><small>上一篇</small><span>${escape(prev.label)}</span></a>` : '<span></span>'}${next ? `<a class="next" href="${link(next, base)}"><small>下一篇</small><span>${escape(next.label)}</span></a>` : ''}</nav></main>
 <aside class="toc" aria-label="本页目录">${page.toc.length ? `<p>本页目录</p><nav>${page.toc.map(h => `<a class="l${h.level}" href="#${encodeURIComponent(h.id)}">${escape(h.text)}</a>`).join('')}</nav>` : ''}</aside>
 </div><button class="to-top" id="top" aria-label="回到顶部">${icon('arrow')}</button>`));
