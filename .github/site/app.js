@@ -37,6 +37,40 @@ document.addEventListener('DOMContentLoaded', () => {
   popup($('.more'), $('.more > button'));
   $('.mtoc')?.addEventListener('click', e => { if (e.target.closest('a')) e.currentTarget.open = false; });
 
+  const norm = s => s.toLowerCase().replace(/\s+/g, '');
+  const sideFilter = $('[data-side-filter]');
+  sideFilter?.addEventListener('input', () => {
+    const q = norm(sideFilter.value);
+    let any = false;
+    document.querySelectorAll('.cat-block').forEach(block => {
+      const catHit = norm(block.querySelector('.cat-label').textContent).includes(q);
+      let shown = 0;
+      block.querySelectorAll('.cat-links a').forEach(a => {
+        const hit = !q || catHit || norm(a.textContent).includes(q);
+        a.hidden = !hit;
+        shown += hit;
+      });
+      block.hidden = !shown;
+      any ||= shown > 0;
+    });
+    $('.side-empty').hidden = any;
+  });
+
+  const filter = $('[data-filter]');
+  if (filter) {
+    const rows = [...document.querySelectorAll('.pj-row')];
+    const tocLinks = new Map([...document.querySelectorAll('.toc a, .mtoc a')].map(a => [a, decodeURIComponent(a.hash.slice(1))]));
+    const text = new Map(rows.map(r => [r, norm(r.textContent)]));
+    filter.addEventListener('input', () => {
+      const q = norm(filter.value);
+      const visible = new Set();
+      rows.forEach(r => { const hit = text.get(r).includes(q); r.hidden = !hit; if (hit) visible.add(r.id); });
+      tocLinks.forEach((id, a) => { a.hidden = !visible.has(id); });
+      $('[data-count]').textContent = `${visible.size} / ${rows.length}`;
+      $('.pj-empty').hidden = visible.size > 0;
+    });
+  }
+
   document.querySelectorAll('.prose pre').forEach(pre => {
     const btn = document.createElement('button');
     btn.className = 'copy';

@@ -100,6 +100,72 @@ for (const file of sources.filter(f => f !== 'README.md')) {
   docPages.set(file, { title, date: dateOf(file), label: label(title), file, source: `${repo}/blob/main/${encode(file)}`, html: $.html(), tocLevels: [2, 3] });
 }
 
+// Catalog-style documents (Markdown tables grouped by ### category / #### sub-category) get one page per sub-category.
+const catalogs = ['docs/DotNet/DotNetProjectPicks.md'];
+const docIds = new Map();
+for (const file of catalogs) buildCatalog(file);
+function buildCatalog(file) {
+  const doc = docPages.get(file);
+  if (!doc) return;
+  const $ = render(file);
+  const nodes = $.root().children().toArray();
+  const listAt = nodes.findIndex(n => n.name === 'h2' && /项目列表/.test($(n).text()));
+  if (listAt < 0) return;
+  const ids = new Map([[$(nodes[listAt]).attr('id'), { page: doc, keepHash: false }]]);
+  const introNodes = [];
+  let skipping = false;
+  for (const n of nodes.slice(0, listAt)) {
+    if (n.name === 'h2') skipping = /项目分类/.test($(n).text());
+    if (skipping) { if (n.name === 'h2') ids.set($(n).attr('id'), { page: doc, keepHash: false }); }
+    else introNodes.push(n);
+  }
+  const cats = [];
+  let cat = null, sub = null;
+  for (const n of nodes.slice(listAt + 1)) {
+    const text = $(n).text().trim();
+    if (n.name === 'h2' || n.name === 'h3') { cats.push(cat = { name: text, id: $(n).attr('id'), subs: [] }); sub = null; continue; }
+    if (n.name === 'h4') {
+      if (!cat) cats.push(cat = { name: '其他', id: 'other', subs: [] });
+      cat.subs.push(sub = { name: text, id: $(n).attr('id'), rows: [], extra: '' });
+      continue;
+    }
+    if (!sub) continue;
+    const table = $(n).is('table') ? $(n) : $(n).find('table').first();
+    if (table.length && table.find('thead th').length === 4) {
+      table.find('tbody tr').each((_, tr) => {
+        const td = $(tr).children('td');
+        const name = td.eq(1).text().trim();
+        if (name) sub.rows.push({ name, nameHtml: td.eq(1).html().trim(), desc: td.eq(2).html().trim(), descText: td.eq(2).text().trim(), links: td.eq(3).html().trim() });
+      });
+    } else if (!text.startsWith('🔝')) sub.extra += $.html(n);
+  }
+  const count = c => c.subs.reduce((n, s) => n + s.rows.length, 0);
+  const subUrl = s => `${repo}/blob/main/${encode(file)}#${encodeURIComponent(s.id)}`;
+  const total = cats.reduce((n, c) => n + count(c), 0), subs = cats.reduce((n, c) => n + c.subs.length, 0);
+  Object.assign(doc, {
+    catalog: { cats, total, subs }, catalogRoot: doc, tocLevels: [2], children: [],
+    html: htmlOf($, introNodes) + `<div class="cat-stats"><span><b>${cats.length}</b>大类</span><span><b>${subs}</b>个分类</span><span><b>${total}</b>个项目</span></div>`
+      + cats.map(c => `<h2 id="${escape(c.id)}">${escape(c.name)}</h2><p class="cat-sum">${c.subs.length} 个分类 · ${count(c)} 个项目</p><div class="sub-grid">${c.subs.map(s => `<a class="sub-card" href="${subUrl(s)}"><span>${escape(s.name)}</span><em>${s.rows.length}</em></a>`).join('')}</div>`).join(''),
+  });
+  for (const c of cats) {
+    ids.set(c.id, { page: doc, keepHash: true });
+    for (const s of c.subs) {
+      const slugger = new GithubSlugger();
+      for (const r of s.rows) r.id = 'p-' + slugger.slug(r.name);
+      const n = s.rows.length;
+      const list = n ? `<label class="pj-filter">${icon('search')}<input type="search" data-filter aria-label="筛选项目" placeholder="在「${escape(s.name)}」中筛选 ${n} 个项目…"><span class="pj-count" data-count>${n} / ${n}</span></label>
+<div class="pj-table"><div class="pj-head" aria-hidden="true"><span>项目名称</span><span>项目简介</span><span>详细介绍</span></div>${s.rows.map(r => `<div class="pj-row" id="${escape(r.id)}"><div class="pj-name">${r.nameHtml}</div><div class="pj-desc">${r.desc}</div><div class="pj-links">${r.links}</div></div>`).join('')}</div>
+<p class="pj-empty" hidden>没有匹配的项目，换个关键词试试</p>` : '<p class="pj-empty">该分类暂无项目，欢迎投稿推荐。</p>';
+      const page = { slug: s.id, title: s.name, label: s.name, file, cat: c, sub: s, catalogRoot: doc, hideInNav: true, wide: true, date: doc.date, source: subUrl(s), tocLevels: [],
+        presetToc: s.rows.map(r => ({ id: r.id, text: r.name, level: 0 })),
+        html: `<h1 id="${escape(s.id)}">${escape(s.name)}</h1><p class="pj-meta"><span class="pj-file">${icon('book')}${escape(file.split('/').pop())}</span><span>${escape(c.name)} · ${n} 个项目</span><a data-raw href="${subUrl(s)}" target="_blank" rel="noopener noreferrer">查看仓库原文</a></p>${list}${s.extra}` };
+      ids.set(s.id, { page, keepHash: false });
+      doc.children.push(page);
+    }
+  }
+  docIds.set(file, ids);
+}
+
 const $readme = render('README.md');
 const overview = { route: 'overview.html', date: dateOf('README.md'), title: $readme('h1').first().text().trim() || 'DotNetGuide', label: '知识库总览', file: 'README.md', source: `${repo}/blob/main/README.md`, html: $readme.html(), tocLevels: [2] };
 const head = [], sections = [];
@@ -131,7 +197,7 @@ function resolve([item, slug]) {
   const section = openSections.find(s => !used.has(s) && item.test(s.text));
   return section ? sectionPage(section, slug) : null;
 }
-for (const group of [...columns, ...moreGroups]) group.pages = group.items.map(resolve).filter(Boolean);
+for (const group of [...columns, ...moreGroups]) group.pages = group.items.map(resolve).filter(Boolean).flatMap(p => [p, ...(p.children ?? [])]);
 for (const column of columns) {
   for (const re of column.merge ?? []) {
     const section = openSections.find(s => !used.has(s) && re.test(s.text));
@@ -170,13 +236,22 @@ function localLink(value, file, pageRoute) {
     const hit = readmeIds.get(decodeURIComponent(u.hash.slice(1)));
     return hit ? rel(hit.page.route) + (hit.keepHash ? u.hash : '') : rel(overview.route) + u.hash;
   }
-  if (docPages.has(target)) return rel(docPages.get(target).route) + u.hash;
+  if (docPages.has(target)) {
+    const hit = docIds.get(target)?.get(decodeURIComponent(u.hash.slice(1)));
+    return hit ? rel(hit.page.route) + (hit.keepHash ? u.hash : '') : rel(docPages.get(target).route) + u.hash;
+  }
   if (target.startsWith('assets/') && tracked.includes(target)) return rel(target) + u.hash;
   return u.href;
 }
 
 const index = [];
 function indexPage(page) {
+  if (page.sub) {
+    const url = encode(page.route), doc = `${page.group.name} · ${page.label}`;
+    index.push({ title: page.title, body: `${page.cat.name} · ${page.sub.rows.length} 个项目`, doc: `${page.group.name} · ${page.cat.name}`, url });
+    for (const r of page.sub.rows) index.push({ title: r.name, body: r.descText.replace(/\s+/g, ' '), doc, url: `${url}#${encodeURIComponent(r.id)}` });
+    return;
+  }
   const $ = load(page.indexHtml ?? page.html, null, false);
   const where = page.group ? `${page.group.name} · ${page.label}` : page.label;
   let entry = { title: page.title, id: '', body: '' };
@@ -194,17 +269,17 @@ function indexPage(page) {
 
 for (const page of pages) {
   const $ = load(page.html, null, false);
-  $('a[href], img[src]').each((_, el) => {
+  $('a[href]:not([data-raw]), img[src]').each((_, el) => {
     const attr = el.name === 'img' ? 'src' : 'href';
     const next = localLink($(el).attr(attr), page.file, page.route);
     $(el).attr(attr, next);
     if (el.name === 'a' && /^https?:/.test(next)) $(el).attr({ target: '_blank', rel: 'noopener noreferrer' });
   });
-  page.toc = [];
+  page.toc = page.presetToc ?? [];
   $('h1, h2, h3, h4, h5, h6').each((i, el) => {
     const level = Number(el.name[1]);
     const id = $(el).attr('id');
-    if (page.tocLevels.includes(level)) page.toc.push({ id, text: $(el).text().trim(), level: page.tocLevels.indexOf(level) });
+    if (!page.presetToc && page.tocLevels.includes(level)) page.toc.push({ id, text: $(el).text().trim(), level: page.tocLevels.indexOf(level) });
     if (level > 1) $(el).prepend(`<a class="anchor" href="#${encodeURIComponent(id)}" aria-hidden="true" tabindex="-1">#</a>`);
   });
   page.sections = $('h2, h3, h4').length;
@@ -212,6 +287,7 @@ for (const page of pages) {
   indexPage(page);
 }
 
+const tocTitle = page => page.sub ? `本页项目 <em>${page.toc.length}</em>` : '本页目录';
 const link = (page, base) => base + encode(page.route).replace(/(^|\/)index\.html$/, '$1');
 const first = g => g.pages[0];
 
@@ -222,11 +298,26 @@ function topnav(base, current) {
 <a class="mega-top" href="${link(overview, base)}">${icon('home')}<span><b>知识库总览</b><small>完整 README 一站式浏览</small></span></a>
 <div class="mega-cols">${liveMore.map(g => `<div><p>${escape(g.name)}</p>${g.pages.map(p => `<a href="${link(p, base)}">${escape(p.label)}</a>`).join('')}</div>`).join('')}</div></div></div></nav>`;
 }
+const current_ = (p, current) => p === current ? ' aria-current="page"' : '';
+const solo = (g, base, current) => `<a class="solo" data-c="${g.key}" href="${link(first(g), base)}"${current_(first(g), current)}><span class="ic">${icon(g.icon)}</span>${escape(g.name)}</a>`;
+function catalogSidebar(base, current) {
+  const root = current.catalogRoot, g = root.group;
+  const others = g.pages.filter(p => !p.hideInNav && p !== root);
+  return `<aside class="sidebar catalog" id="sidebar" aria-label="项目分类导航" data-c="${g.key}">
+<a class="solo" data-c="${g.key}" href="${link(root, base)}"${current_(root, current)}><span class="ic">${icon(g.icon)}</span>${escape(g.name)}总览</a>
+<label class="side-filter">${icon('search')}<input type="search" data-side-filter aria-label="筛选分类" placeholder="筛选分类…"></label>
+${root.catalog.cats.map(c => `<div class="cat-block"><p class="side-label cat-label"><span>${escape(c.name)}</span><em>${c.subs.length}</em></p><div class="cat-links">${root.children.filter(p => p.cat === c).map(p => `<a href="${link(p, base)}"${current_(p, current)}><span>${escape(p.label)}</span><em>${p.sub.rows.length}</em></a>`).join('')}</div></div>`).join('')}
+<p class="side-empty" hidden>没有匹配的分类</p>
+${others.length ? `<p class="side-label">相关专题</p><div class="cat-links">${others.map(p => `<a href="${link(p, base)}"${current_(p, current)}><span>${escape(p.label)}</span></a>`).join('')}</div>` : ''}
+<p class="side-label">全部栏目</p><a class="solo" data-c="home" href="${link(overview, base)}"><span class="ic">${icon('home')}</span>知识库总览</a>${liveColumns.filter(c => c !== g).map(c => solo(c, base, current)).join('')}</aside>`;
+}
 function sidebar(base, current) {
-  const item = p => `<a href="${link(p, base)}"${p === current ? ' aria-current="page"' : ''}>${escape(p.label)}</a>`;
-  const group = g => g.pages.length === 1 && columns.includes(g)
-    ? `<a class="solo" data-c="${g.key}" href="${link(first(g), base)}"${first(g) === current ? ' aria-current="page"' : ''}><span class="ic">${icon(g.icon)}</span>${escape(g.name)}</a>`
-    : `<details data-c="${g.key}"${current?.group === g ? ' open' : ''}><summary><span class="ic">${icon(g.icon)}</span><span class="name">${escape(g.name)}</span>${icon('chevron', 'chev')}</summary><div>${g.pages.map(item).join('')}</div></details>`;
+  if (current?.catalogRoot) return catalogSidebar(base, current);
+  const item = p => `<a href="${link(p, base)}"${current_(p, current)}>${escape(p.label)}</a>`;
+  const visible = g => g.pages.filter(p => !p.hideInNav);
+  const group = g => visible(g).length === 1 && columns.includes(g)
+    ? solo(g, base, current)
+    : `<details data-c="${g.key}"${current?.group === g ? ' open' : ''}><summary><span class="ic">${icon(g.icon)}</span><span class="name">${escape(g.name)}</span>${icon('chevron', 'chev')}</summary><div>${visible(g).map(item).join('')}</div></details>`;
   return `<aside class="sidebar" id="sidebar" aria-label="文档导航">
 <a class="solo" data-c="home" href="${link(overview, base)}"${current === overview ? ' aria-current="page"' : ''}><span class="ic">${icon('home')}</span>知识库总览</a>
 <p class="side-label">核心栏目</p>${liveColumns.map(group).join('')}
@@ -265,6 +356,12 @@ const footer = base => `<footer class="site-foot"><div class="foot-inner">
 </div><p class="copy">© DotNetGuide · 最近更新 ${updated}</p></footer>`;
 
 const sectionCount = g => g.pages.reduce((n, p) => n + p.sections, 0);
+const colMeta = c => {
+  const cat = c.pages.find(p => p.catalog)?.catalog;
+  if (cat) return `${cat.total} 个项目 · ${cat.subs} 个分类`;
+  const n = c.pages.length, s = sectionCount(c);
+  return `${n} 个专题${s ? ` · ${s} 个章节` : ''}`;
+};
 write('index.html', shell('index.html', 'DotNetGuide · C#/.NET/.NET Core 学习、工作、面试指南', null, base => `${sidebar(base, null)}<main class="home">
 <section class="hero"><div class="aurora" aria-hidden="true"></div>
 <p class="eyebrow"><span></span>学习路线 · 开发实战 · 技术周刊 · 面试指南</p>
@@ -276,7 +373,7 @@ write('index.html', shell('index.html', 'DotNetGuide · C#/.NET/.NET Core 学习
 </section>
 <section class="stats" aria-label="知识库统计"><div><b>${liveColumns.length}</b><span>核心栏目</span></div><div><b>${pages.length}</b><span>专题页面</span></div><div><b>${index.length}</b><span>可检索章节</span></div><div><b>${updated}</b><span>最近更新</span></div></section>
 <section class="block"><div class="head"><p class="kicker">CORE TOPICS</p><h2>核心栏目</h2><p>聚焦 .NET 核心知识，按栏目系统学习</p></div>
-<div class="col-grid">${liveColumns.map(c => `<a class="col-card" data-c="${c.key}" href="${link(first(c), base)}"><span class="ic">${icon(c.icon)}</span><h3>${escape(c.name)}</h3><p>${escape(c.desc)}</p><span class="meta">${c.pages.length} 个专题${sectionCount(c) ? ` · ${sectionCount(c)} 个章节` : ''}${icon('arrow')}</span></a>`).join('')}</div></section>
+<div class="col-grid">${liveColumns.map(c => `<a class="col-card" data-c="${c.key}" href="${link(first(c), base)}"><span class="ic">${icon(c.icon)}</span><h3>${escape(c.name)}</h3><p>${escape(c.desc)}</p><span class="meta">${colMeta(c)}${icon('arrow')}</span></a>`).join('')}</div></section>
 <section class="block"><div class="head"><p class="kicker">MORE</p><h2>更多内容</h2><p>开发资源与技术拓展，构建完整知识体系</p></div>
 <div class="more-grid">${liveMore.map(g => `<div class="more-card" data-c="${g.key}"><div class="more-head"><span class="ic">${icon(g.icon)}</span><h3>${escape(g.name)}</h3><small>${g.pages.length} 个专题</small></div><div class="chips">${g.pages.map(p => `<a href="${link(p, base)}">${escape(p.label)}</a>`).join('')}</div></div>`).join('')}</div></section>
 <section class="cta"><div><h2>一起共建 .NET 知识库</h2><p>欢迎在 Issues 投稿、推荐优质资源，或直接提交 PR。你的每一颗 Star 都是最大的鼓励。</p></div>
@@ -286,12 +383,12 @@ write('index.html', shell('index.html', 'DotNetGuide · C#/.NET/.NET Core 学习
 pages.forEach((page, i) => {
   const prev = pages[i - 1], next = pages[i + 1];
   write(page.route, shell(page.route, `${page.label} | DotNetGuide`, page, base => `<div class="layout">${sidebar(base, page)}
-<main class="content"><nav class="crumb" aria-label="面包屑"><a href="${base}index.html">首页</a>${icon('chevron')}${page.group ? `<span>${escape(page.group.name)}</span>${icon('chevron')}` : ''}<span aria-current="page">${escape(page.label)}</span></nav>
-${page.toc.length ? `<details class="mtoc"><summary>${icon('list')}本页目录${icon('chevron', 'chev')}</summary><nav>${page.toc.map(h => `<a class="l${h.level}" href="#${encodeURIComponent(h.id)}">${escape(h.text)}</a>`).join('')}</nav></details>` : ''}
+<main class="content${page.wide ? ' wide' : ''}"><nav class="crumb" aria-label="面包屑"><a href="${base}index.html">首页</a>${icon('chevron')}${page.group ? `<a href="${link(first(page.group), base)}">${escape(page.group.name)}</a>${icon('chevron')}` : ''}${page.cat ? `<a href="${link(page.catalogRoot, base)}#${encodeURIComponent(page.cat.id)}">${escape(page.cat.name)}</a>${icon('chevron')}` : ''}<span aria-current="page">${escape(page.label)}</span></nav>
+${page.toc.length ? `<details class="mtoc"><summary>${icon('list')}${tocTitle(page)}${icon('chevron', 'chev')}</summary><nav>${page.toc.map(h => `<a class="l${h.level}" href="#${encodeURIComponent(h.id)}">${escape(h.text)}</a>`).join('')}</nav></details>` : ''}
 <article class="prose">${page.rendered}</article>
 <div class="page-meta"><a href="${page.source}" target="_blank" rel="noopener noreferrer">${icon('edit')}在 GitHub 上查看此页</a><span>最近更新：${page.date || updated}</span></div>
 <nav class="pager" aria-label="翻页">${prev ? `<a href="${link(prev, base)}"><small>上一篇</small><span>${escape(prev.label)}</span></a>` : '<span></span>'}${next ? `<a class="next" href="${link(next, base)}"><small>下一篇</small><span>${escape(next.label)}</span></a>` : ''}</nav></main>
-<aside class="toc" aria-label="本页目录">${page.toc.length ? `<p>本页目录</p><nav>${page.toc.map(h => `<a class="l${h.level}" href="#${encodeURIComponent(h.id)}">${escape(h.text)}</a>`).join('')}</nav>` : ''}</aside>
+<aside class="toc" aria-label="本页目录">${page.toc.length ? `<p>${tocTitle(page)}</p><nav>${page.toc.map(h => `<a class="l${h.level}" href="#${encodeURIComponent(h.id)}">${escape(h.text)}</a>`).join('')}</nav>` : ''}</aside>
 </div><button class="to-top" id="top" aria-label="回到顶部">${icon('arrow')}</button>`));
 });
 
