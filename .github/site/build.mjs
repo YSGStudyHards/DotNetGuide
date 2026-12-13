@@ -27,7 +27,6 @@ fs.rmSync(out, { recursive: true, force: true });
 
 const intro = '记录、收集和总结 C#/.NET/.NET Core 基础知识、学习路线、开发实战、编程技巧练习、学习视频、文章、书籍、项目框架、社区组织、开发必备工具、技术前沿周刊、常见面试题、面试须知、简历模板、人才招聘，以及自己在学习和工作中的一些微薄见解。';
 const issue = n => `${repo}/issues/${n}`;
-const toolsSource = issue(11);
 
 // Each item is [source, slug, display options]: strings are Markdown files, regexes match README sections.
 // Anything not listed (new docs or README sections) is published automatically under "技术拓展".
@@ -38,15 +37,15 @@ const columns = [
   { key: 'videos', name: '学习视频', icon: 'play', desc: 'C#、Blazor、WPF、Avalonia 等优质视频大全', items: [[/学习视频/, 'index']] },
   { key: 'projects', name: '项目精选', icon: 'layers', desc: '优秀开源项目与框架，持续精选更新', items: [[/优秀项目框架/, 'frameworks'], ['docs/DotNet/DotNetProjectPicks.md', 'index'], ['docs/DotNet/DotNetProjectMonthly.md', 'monthly']] },
   { key: 'tutorials', name: '实战教程', icon: 'code', desc: '项目开发实战教程与编程技巧练习', items: [[/开发实战教程/, 'index'], [/编程技巧练习/, 'exercises']] },
-  { key: 'weekly', name: '前沿周刊', icon: 'zap', desc: '每周 .NET 技术动态、文章与开源项目', items: [['docs/DotNet/DotNetWeekly.md', 'index'], [issue(16), null, { label: '最新资讯' }]], merge: [/技术前沿周刊/] },
+  { key: 'weekly', name: '前沿周刊', icon: 'zap', desc: '每周 .NET 技术动态、文章与开源项目', items: [['docs/DotNet/DotNetWeekly.md', 'index'], [16, 'news']], merge: [/技术前沿周刊/] },
   { key: 'study', name: '拾遗补漏', icon: 'bulb', desc: '那些容易被忽略却很重要的知识点', items: [['docs/DotNet/DotNetStudy.md', 'index']], merge: [/拾遗补漏/] },
-  { key: 'jobs', name: '人才招聘', icon: 'briefcase', desc: '查看和分享 C#/.NET 开发岗位', items: [[issue(43), null, { label: '人才招聘' }]] },
+  { key: 'jobs', name: '人才招聘', icon: 'briefcase', desc: '查看和分享 C#/.NET 开发岗位', items: [[43, 'index']] },
   { key: 'materials', name: '优质学习资料', icon: 'book', desc: '阅读仓库收录的技术文章与学习资源', items: [[/优质学习资料/, 'materials', { routeKey: 'resources', label: '优质学习资料' }]] },
   { key: 'tools', name: '开发必备工具', icon: 'wrench', desc: '浏览仓库推荐的开发与效率工具', items: [[11, 'index']] },
 ];
 const moreGroups = [
   { key: 'resources', name: '开发资源', icon: 'compass', items: [[/编程效率/, 'productivity'], [/工具软件/, 'tools'], [/充电站/, 'recharge'], [/宝藏指南/, 'treasure'], [/社区组织/, 'community']] },
-  { key: 'tech', name: '技术拓展', icon: 'grid', items: [['docs/算法/C#经典算法面试题.md', 'algorithm', { routeKey: 'interview' }], ['docs/DotNet/DotNetLatestNews.md', 'news', { routeKey: 'weekly', label: '最新资讯存档' }]] },
+  { key: 'tech', name: '技术拓展', icon: 'grid', items: [['docs/算法/C#经典算法面试题.md', 'algorithm', { routeKey: 'interview' }], ['docs/DotNet/DotNetLatestNews.md', 'news-archive', { routeKey: 'weekly', label: '最新资讯存档' }]] },
 ];
 // Friendly slugs for pages that land in "技术拓展"; unknown titles fall back to a generated slug.
 const techSlugs = [[/Web前端/, 'web'], [/AIGC|AI赋能/, 'ai'], [/设计模式/, 'design-patterns'], [/数据结构/, 'data-structures'], [/逻辑算法/, 'algorithms'],
@@ -96,8 +95,17 @@ function renderHtml(html) {
 }
 const render = file => renderHtml(marked.parse(fs.readFileSync(path.join(root, file), 'utf8')));
 
-async function toolsPage() {
-  const api = `https://api.github.com/repos${repoPath}/issues/11`;
+// Pages synced from GitHub issues: the issue body plus selected comments.
+const issueSpecs = {
+  11: { title: '开发必备工具', heading: '工具推荐', sourceText: '查看原推荐', ownerOnly: true },
+  16: { title: '最新资讯', heading: '资讯动态', sourceText: '查看原文', ownerOnly: true, newestFirst: true },
+  // Companies are invited to post job openings as comments, so every non-empty comment is shown.
+  43: { title: '人才招聘', heading: '招聘信息', sourceText: '查看原帖', ownerOnly: false, newestFirst: true, byline: true },
+};
+async function issuePage(n) {
+  const { title, heading, sourceText, ownerOnly, newestFirst, byline } = issueSpecs[n];
+  const source = issue(n);
+  const api = `https://api.github.com/repos${repoPath}/issues/${n}`;
   const headers = { Accept: 'application/vnd.github+json' };
   if (process.env.GH_TOKEN) headers.Authorization = `Bearer ${process.env.GH_TOKEN}`;
   const get = async url => {
@@ -105,8 +113,7 @@ async function toolsPage() {
     if (!response.ok) throw new Error(`GitHub API ${response.status}: ${url}`);
     return response.json();
   };
-  const title = '开发必备工具';
-  const page = { title, label: title, source: toolsSource, file: 'README.md', tocLevels: [2, 3] };
+  const page = { title, label: title, source, file: 'README.md', tocLevels: [2, 3], issue: n };
   let html = `<h1>${title}</h1>`;
   try {
     const body = await get(api);
@@ -115,29 +122,38 @@ async function toolsPage() {
     for (let offset = 0; offset < body.comments; offset += 100) {
       comments.push(...await get(`${api}/comments?per_page=100&page=${offset / 100 + 1}`));
     }
-    // The owner posts the tool recommendations as replies. Leave unrelated discussion on GitHub.
-    const entries = comments.filter(c => c.user?.id === body.user?.id && c.author_association === 'OWNER' && c.body?.trim());
+    // Owner-curated issues leave unrelated discussion on GitHub.
+    const entries = comments.filter(c => c.body?.trim() && (!ownerOnly || (c.user?.id === body.user?.id && c.author_association === 'OWNER')));
+    if (newestFirst) entries.reverse();
     const markdown = new Marked({ renderer: { html: ({ text }) => escape(text) } });
-    const issueHtml = entry => {
+    const issueHtml = (entry, nested = true) => {
       const $ = load(markdown.parse(entry.body), null, false);
+      if (nested) $('h1,h2,h3,h4,h5,h6').each((_, el) => { el.tagName = `h${Math.min(6, Number(el.name[1]) + 3)}`; });
       $('a[href], img[src]').each((_, el) => {
         const attr = el.name === 'img' ? 'src' : 'href';
         let url;
-        try { url = new URL($(el).attr(attr), toolsSource); } catch { /* Invalid URL: retain only the text. */ }
+        try { url = new URL($(el).attr(attr), source); } catch { /* Invalid URL: retain only the text. */ }
         if (!url || !['https:', 'http:'].includes(url.protocol)) $(el).removeAttr(attr);
         else $(el).attr(attr, url.href);
       });
       return $.html();
     };
-    html += issueHtml(body);
-    if (entries.length) html += `<h2>工具推荐</h2>${entries.map(entry =>
-      `<div class="tool-entry" id="tool-${Number(entry.id)}">${issueHtml(entry)}<a class="tool-source" href="${toolsSource}#issuecomment-${Number(entry.id)}">查看原推荐</a></div>`
-    ).join('')}`;
+    html += issueHtml(body, false);
+    if (entries.length) html += `<h2>${heading}</h2>${entries.map(entry => {
+      const content = issueHtml(entry);
+      let meta = '';
+      if (byline) {
+        const lead = load(content, null, false)('p').first().text().trim().split(/[，。,;；\n]/)[0];
+        const name = (lead.match(/^.{2,40}?公司/)?.[0] ?? lead.slice(0, 40)) || title;
+        meta = `<h3 class="issue-title">${escape(name)}</h3><p class="issue-meta">${escape(entry.user?.login ?? '')} · ${escape(entry.created_at.slice(0, 10))}</p>`;
+      }
+      return `<div class="issue-entry" id="c-${Number(entry.id)}">${meta}${content}<a class="issue-source" href="${source}#issuecomment-${Number(entry.id)}">${sourceText}</a></div>`;
+    }).join('')}`;
     page.date = [body, ...entries].reduce((latest, entry) => entry.updated_at > latest ? entry.updated_at : latest, '').slice(0, 10);
   } catch (error) {
-    console.warn(`开发必备工具同步失败：${error.message}`);
+    console.warn(`${title}同步失败：${error.message}`);
     if (process.env.CI) throw error;
-    html += `<p>暂时无法同步工具推荐，请<a href="${toolsSource}">在 GitHub 上查看原文</a>。</p>`;
+    html += `<p>暂时无法同步内容，请<a href="${source}">在 GitHub 上查看原文</a>。</p>`;
   }
   page.html = renderHtml(html).html();
   return page;
@@ -241,10 +257,9 @@ function sectionPage(section, slug) {
   for (const id of idsIn($readme, section.nodes)) readmeIds.set(id, { page, keepHash: true });
   return page;
 }
-const tools = await toolsPage();
+const issuePages = Object.fromEntries(await Promise.all(Object.keys(issueSpecs).map(async n => [n, await issuePage(Number(n))])));
 function resolve([item, slug, options]) {
-  if (item === 11) return Object.assign(tools, { slug });
-  if (typeof item === 'string' && item.startsWith(`${repo}/issues/`)) return { href: item, ...options };
+  if (typeof item === 'number') return Object.assign(issuePages[item], { slug }, options);
   if (typeof item === 'string') {
     const page = docPages.get(item);
     if (!page || used.has(page)) return null;
@@ -321,10 +336,13 @@ function indexPage(page) {
   $.root().children().each((_, el) => {
     const text = $(el).text().trim();
     if (/^h[1-6]$/.test(el.name)) { flush(); entry = { title: text, id: $(el).attr('id'), body: '' }; }
-    else if (page === tools && $(el).hasClass('tool-entry')) {
+    else if (page.issue && $(el).hasClass('issue-entry')) {
       const content = $(el).clone();
-      content.children('.tool-source').remove();
-      const title = content.find('a').first().text().trim() || '工具推荐';
+      const named = content.children('.issue-title').text().trim();
+      content.children('.issue-source, .issue-meta, .issue-title').remove();
+      const firstPara = content.find('p').first().text().trim().split(/[，。,;；\n]/)[0];
+      const lead = (named || (page.issue === 43 && firstPara) || content.find('h1,h2,h3,h4,h5,h6,strong,a').first().text().trim() || content.text().trim()).slice(0, 50);
+      const title = page.issue === 11 ? lead || page.title : `${page.title} · ${lead}`;
       index.push({ title, body: content.text().replace(/\s+/g, ' ').trim(), doc: where, url: `${encode(page.route)}#${$(el).attr('id')}` });
     } else entry.body += ' ' + text;
   });

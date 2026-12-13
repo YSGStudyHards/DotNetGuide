@@ -302,9 +302,12 @@ dialog::backdrop{background:#0b0a1270;backdrop-filter:blur(6px)}@keyframes pop{f
 .cat-links a[aria-current] em{background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
 .side-empty{margin:12px 10px;font-size:13px;color:var(--text-3)}
 .catalog-nav{margin:0 0 12px 12px}
-.tool-entry{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;scroll-margin-top:calc(var(--top) + 16px)}
-.prose .tool-entry > :first-child{margin-top:0}
-.prose .tool-entry > .tool-source{font-size:13px;color:var(--text-2)}
+.issue-entry{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;scroll-margin-top:calc(var(--top) + 16px)}
+.prose .issue-entry > :first-child{margin-top:0}
+.prose .issue-entry > .issue-source{font-size:13px;color:var(--text-2)}
+.prose .issue-entry > .issue-meta{margin:0 0 6px;font-size:13px;color:var(--text-2)}
+.prose .issue-entry > .issue-title{margin:8px 0 2px;font-size:18px}
+.prose .issue-entry h4,.prose .issue-entry h5,.prose .issue-entry h6{margin:16px 0 4px;font-size:14px;font-weight:600;color:var(--text)}
 .prose .pj-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:-6px 0 24px;font-size:13px;color:var(--text-3)}
 .pj-file{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--bg-alt);border:1px solid var(--line);font-family:var(--mono);font-size:12px}
 .pj-file svg{width:13px;height:13px}

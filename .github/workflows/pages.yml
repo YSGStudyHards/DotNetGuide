@@ -3,6 +3,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Issues #11, #16 and #43 are rendered on the site; rebuild when they change.
+  issues:
+    types: [edited]
+  issue_comment:
+    types: [created, edited, deleted]
 
 permissions:
   contents: read
@@ -12,6 +17,9 @@ concurrency:
 
 jobs:
   build:
+    if: >-
+      (github.event_name != 'issues' && github.event_name != 'issue_comment') ||
+      contains(fromJSON('[11, 16, 43]'), github.event.issue.number)
     runs-on: ubuntu-latest
     permissions:
       contents: read
