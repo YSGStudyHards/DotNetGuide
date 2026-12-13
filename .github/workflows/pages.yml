@@ -13,6 +13,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,7 +25,11 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: .github/site/package-lock.json
-      - run: npm ci && npm run build
+      - run: npm ci
+        working-directory: .github/site
+      - run: npm run build
+        env:
+          GH_TOKEN: ${{ github.token }}
         working-directory: .github/site
       - uses: actions/upload-pages-artifact@v3
         with:
