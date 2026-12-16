@@ -1523,7 +1523,7 @@
 |  12  |        [LumNote](https://github.com/LdotJdot/LumNote)        | LumNote 是一款基于 AvaloniaUI 的跨平台 Markdown 文档编辑管理器，使用 .NET 10，100% C# 实现，支持 Native AOT 发布。 |      https://github.com/LdotJdot/LumNote       |
 |  13  | [WoWDatabaseEditor](https://github.com/BAndysc/WoWDatabaseEditor) | WoWDatabaseEditor 是一个基于 .NET 与 Avalonia 构建的开源 WoW 数据库编辑器，主要面向 TrinityCore 服务端的数据编辑与 Smart Scripts 开发。项目采用 MIT License，是 Visual SAI Studio 的延续版本，但底层实现已经从零开始重写。 |  https://github.com/BAndysc/WoWDatabaseEditor  |
 |  14  |            [Vex](https://github.com/dotnet9/Vex)             | Vex（维刻）是一个基于 .NET 11 与 Avalonia 12 构建的跨平台 Markdown 编辑器，面向日常写作、技术文档整理、自媒体排版和多格式文档导出。 |         https://github.com/dotnet9/Vex         |
-|  15  |                                                              |                                                              |                                                |
+|  15  |        [Textida](https://github.com/nks-hub/textida)        | Textida 是一款基于 .NET 10 与 Avalonia 12 的开源（MIT license）、免费、跨平台文本编辑器，支持 NativeAOT 发布。它按需从磁盘读取内容，可以打开超过内存大小的文件，并提供十六进制视图、JSON/XML/YAML 树形视图和 CSV 表格编辑。 |      https://github.com/nks-hub/textida       |
 |  16  |                                                              |                                                              |                                                |
 |  17  |                                                              |                                                              |                                                |
 |  18  |                                                              |                                                              |                                                |
