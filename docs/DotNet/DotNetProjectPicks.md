@@ -1375,7 +1375,7 @@
 |  ✍   |                  项目名称和地址                   |                           项目简介                           | 项目详细介绍（文档、文章、源码地址）  |
 | :--: | :-----------------------------------------------: | :----------------------------------------------------------: | :-----------------------------------: |
 |  1   | [PerfView](https://github.com/microsoft/perfview) | PerfView 是一款免费的性能分析工具，可帮助隔离与 CPU 和内存相关的性能问题。它是一个 Windows 工具，但它也支持分析在 Linux 机器上收集的数据。它适用于各种方案，但具有许多特殊功能，用于调查为 .NET 运行时编写的代码中的性能问题。 | https://github.com/microsoft/perfview |
-|  2   |                                                   |                                                              |                                       |
+|  2   | [NKS Task Manager](https://github.com/nks-hub/nks-taskmgr) | NKS Task Manager 是一款基于 .NET 10（C#/WinUI 3，Native AOT）和 C++20 核心的开源（MIT 协议）Windows 10/11 进程与系统监视器：进程树、性能图表、服务、用户会话、启动项和网络连接，并可回看最近 30 天的资源使用历史。 | https://github.com/nks-hub/nks-taskmgr |
 |  3   |                                                   |                                                              |                                       |
 |  4   |                                                   |                                                              |                                       |
 |  5   |                                                   |                                                              |                                       |
