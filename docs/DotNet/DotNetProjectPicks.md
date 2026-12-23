@@ -1502,6 +1502,11 @@
 |  8   |        [OpenLum](https://github.com/LdotJdot/OpenLum)        | OpenLum 是一个基于 .NET 的通用智能体 Shell，原生 AOT 发布、零第三方依赖。面向本地/内网部署，支持 OpenAI API 兼容的各类模型（DeepSeek、Ollama、OpenAI 等）。这个项目是参考 OpenClaw 的纯 C# 版控制台智能体助手，Aot发布后主体程序7mb大小，另外的Skills文件夹目前自带了浏览器操作、office文件读取等基础工具。 |        https://github.com/LdotJdot/OpenLum        |
 |  9   |      [Everywhere](https://github.com/DearVa/Everywhere)      | Everywhere是一款具备采集能力的交互式AI助手，拥有简洁的现代用户界面和强大的集成屏幕功能。与传统的AI工具不同，Everywhere能够即时采集并理解您上的任何内容。所需截图、复制或切换应用——只需按下键盘，即可在当前位置获得所需帮助，实现无缝的AI助手支持。 |       https://github.com/DearVa/Everywhere        |
 |  10  | [docs-rag-mcp](https://github.com/Ahmed-Manai/docs-rag-mcp) | docs-rag-mcp 是一个基于 .NET 10 开源（MIT license）的本地 RAG MCP 服务器，可将 Markdown、Word、PDF、Excel、EPUB 等文档目录索引到单个 SQLite 文件（支持 Ollama 或 OpenAI 兼容的嵌入模型），通过混合检索（向量 + 关键词）为 Claude、GitHub Copilot 等 MCP 客户端提供带出处的文档搜索，以 NuGet dotnet tool 形式发布。 | https://github.com/Ahmed-Manai/docs-rag-mcp |
+|  11   |                                                     |                                                              |                                       |
+|  12   |                                                     |                                                              |                                       |
+|  13   |                                                     |                                                              |                                       |
+|  14   |                                                     |                                                              |                                       |
+|  15   |                                                     |                                                              |                                       |
 
 [🔝项目分类](https://github.com/YSGStudyHards/DotNetGuide/blob/main/docs/DotNet/DotNetProjectPicks.md#%E9%A1%B9%E7%9B%AE%E5%88%86%E7%B1%BB%E5%96%84%E7%94%A8ctrlf)
 
