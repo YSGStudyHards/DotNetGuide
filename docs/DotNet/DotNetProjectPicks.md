@@ -1294,7 +1294,7 @@
 | :--: | :------------------------------------------------: | :----------------------------------------------------------: | :------------------------------------: |
 |  1   |    [DBCHM](https://gitee.com/dotnetchina/DBCHM)    | 一款.NET开源（MIT License）、免费、简单、实用的数据库文档（字典）生成工具，该工具支持CHM、Word、Excel、PDF、Html、XML、Markdown等多文档格式的导出。 |  https://gitee.com/dotnetchina/DBCHM   |
 |  2   | [SmartSQL](https://gitee.com/dotnetchina/SmartSQL) | 一款.NET开源、方便、快捷的数据库文档查询、生成工具，致力于成为帮助企业快速实现数字化转型的元数据管理工具。 | https://gitee.com/dotnetchina/SmartSQL |
-|  3   |                                                    |                                                              |                                        |
+|  3   | [Route Canvas](https://github.com/wlgljh/route-canvas) | 基于 C# 和 WPF 的开源 SQLite 查询工具（MIT）。可在本机只读打开数据库副本，连线配置查询参数和返回字段，回放 GET 请求并导出独立的 Python 脚本。 | [操作手册](https://github.com/wlgljh/route-canvas/blob/main/GUIDE.md) |
 |  4   |                                                    |                                                              |                                        |
 |  5   |                                                    |                                                              |                                        |
 |  6   |                                                    |                                                              |                                        |
