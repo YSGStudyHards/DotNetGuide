@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { load } from 'cheerio';
+import { marked } from 'marked';
+import GithubSlugger from 'github-slugger';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '../..');
+
+for (const [source, route, entryLevel] of [
+  ['docs/DotNet/DotNetProjectMonthly.md', 'projects/monthly.html', 'h3'],
+  ['docs/DotNet/DotNetWeekly.md', 'weekly/index.html', 'h4'],
+]) {
+  test(`${route} retains archive headings and entries`, () => {
+    const original = load(marked.parse(fs.readFileSync(path.join(root, source), 'utf8')), null, false);
+    const slugger = new GithubSlugger();
+    const ids = original('h1,h2,h3,h4,h5,h6').toArray().map(node => slugger.slug(original(node).text().trim()));
+    const output = load(fs.readFileSync(path.join(here, 'dist', route), 'utf8'));
+    for (const id of ids) assert.equal(output('[id]').toArray().filter(node => output(node).attr('id') === id).length, 1, id);
+    assert.equal(output(`.archive-entry > ${entryLevel}`).length, original(entryLevel).length);
+    assert.equal(output('[data-archive-filter]').length, 1);
+    assert.equal(output('.view-switch button').length, 2);
+  });
+}
+
+test('catalog search results link to existing projects', () => {
+  const output = load(fs.readFileSync(path.join(here, 'dist/projects/index.html'), 'utf8'));
+  const results = output('.catalog-result').toArray();
+  assert.ok(results.length > 0);
+  for (const result of results) {
+    const [route, id] = output(result).attr('href').split('#');
+    const page = load(fs.readFileSync(path.join(here, 'dist/projects', route), 'utf8'));
+    assert.equal(page('[id]').toArray().filter(node => page(node).attr('id') === decodeURIComponent(id)).length, 1);
+  }
+});

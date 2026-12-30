@@ -71,6 +71,59 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  const catalogFilter = $('[data-catalog-filter]');
+  if (catalogFilter) {
+    const results = [...document.querySelectorAll('.catalog-result')];
+    const text = new Map(results.map(result => [result, norm(result.dataset.search)]));
+    catalogFilter.addEventListener('input', () => {
+      const q = norm(catalogFilter.value);
+      let count = 0;
+      results.forEach(result => {
+        const hit = !!q && text.get(result).includes(q);
+        result.hidden = !hit;
+        count += Number(hit);
+      });
+      $('.catalog-results').hidden = !q || !count;
+      $('.catalog-empty').hidden = !q || count > 0;
+      document.querySelectorAll('.catalog-group, .cat-stats').forEach(group => { group.hidden = !!q; });
+      $('[data-catalog-count]').textContent = q ? `${count} 个结果` : '';
+    });
+  }
+
+  const archiveFilter = $('[data-archive-filter]');
+  if (archiveFilter) {
+    const entries = [...document.querySelectorAll('.archive-entry')];
+    const groups = [...document.querySelectorAll('.archive-issue, .archive-month, .archive-year')];
+    const text = new Map(entries.map(entry => [entry, norm(`${entry.dataset.context} ${entry.textContent}`)]));
+    const update = () => {
+      const q = norm(archiveFilter.value);
+      let count = 0;
+      entries.forEach(entry => {
+        const hit = text.get(entry).includes(q);
+        entry.hidden = !hit;
+        count += Number(hit);
+      });
+      groups.forEach(group => { group.hidden = !group.querySelector('.archive-entry:not([hidden])'); });
+      document.querySelectorAll('.toc a, .mtoc a').forEach(a => {
+        const heading = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+        if (heading?.closest('.archive')) a.hidden = !!heading.closest('[hidden]');
+      });
+      $('[data-archive-count]').textContent = `${count} / ${entries.length}`;
+      $('.archive-empty').hidden = count > 0;
+    };
+    archiveFilter.addEventListener('input', update);
+    update();
+  }
+
+  document.querySelectorAll('.view-switch').forEach(control => {
+    control.addEventListener('click', event => {
+      const button = event.target.closest('button[data-view]');
+      if (!button) return;
+      control.closest('.prose').classList.toggle('cards-view', button.dataset.view === 'cards');
+      control.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    });
+  });
+
   document.querySelectorAll('.prose pre').forEach(pre => {
     const btn = document.createElement('button');
     btn.className = 'copy';

@@ -2,7 +2,7 @@
   "name": "dotnetguide-docs",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node build.mjs" },
+  "scripts": { "build": "node build.mjs", "test": "npm run build && node --test test.mjs" },
   "dependencies": {
     "cheerio": "1.0.0",
     "github-slugger": "2.0.0",

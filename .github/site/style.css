@@ -313,6 +313,12 @@ dialog::backdrop{background:#0b0a1270;backdrop-filter:blur(6px)}@keyframes pop{f
 .pj-file svg{width:13px;height:13px}
 .prose .pj-meta a{color:var(--brand)}
 .pj-filter{height:46px;padding:0 14px;border-radius:14px;margin:0 0 18px;font-size:14.5px}
+.browse-tools{display:flex;align-items:center;gap:10px;margin:0 0 18px}
+.browse-tools .pj-filter{flex:1;min-width:0;margin:0}
+.view-switch{display:flex;flex:none;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg-alt)}
+.view-switch button{border:0;border-radius:7px;padding:6px 10px;background:transparent;color:var(--text-2);font:inherit;font-size:13px;cursor:pointer}
+.view-switch button[aria-pressed="true"]{background:var(--bg-elv);color:var(--brand);box-shadow:var(--shadow)}
+.view-switch button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .pj-count{font:600 12px var(--mono);color:var(--text-3);white-space:nowrap}
 .pj-table{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg-elv)}
 .pj-head,.pj-row{display:grid;grid-template-columns:minmax(150px,1.1fr) 2fr minmax(180px,1.4fr);gap:20px;padding:14px 20px}
@@ -323,7 +329,28 @@ dialog::backdrop{background:#0b0a1270;backdrop-filter:blur(6px)}@keyframes pop{f
 .pj-name{font-weight:600;word-break:break-word}.pj-desc{color:var(--text-2)}
 .pj-links{font-size:13px;word-break:break-all;color:var(--text-3)}
 .pj-links a{display:inline}.pj-row p{margin:0}
+.cards-view .pj-table{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;overflow:visible;border:0;background:transparent}
+.cards-view .pj-head{display:none}
+.cards-view .pj-row{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:14px;background:var(--bg-elv)}
+.cards-view .pj-links{margin-top:auto;padding-top:10px;border-top:1px dashed var(--line)}
+.archive-year>h1{margin-top:42px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:26px}
+.archive-month>h2{margin-top:28px}
+.archive-issue>h3{margin-top:24px;color:var(--brand)}
+.archive-entry{display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,2fr);gap:16px;padding:16px 18px;border:1px solid var(--line);margin-top:-1px;background:var(--bg-elv);scroll-margin-top:calc(var(--top) + 16px)}
+.archive-entry:last-child{border-radius:0 0 12px 12px}
+.archive-entry h3,.archive-entry h4{margin:0 0 8px;font-size:16px;scroll-margin-top:calc(var(--top) + 16px)}
+.archive-entry ul{margin:0;padding-left:20px}
+.archive-entry li{overflow-wrap:anywhere}
+.cards-view .archive-month,.cards-view .archive-issue{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.cards-view .archive-month>h2,.cards-view .archive-issue,.cards-view .archive-issue>h3{grid-column:1/-1}
+.cards-view .archive-entry,.cards-view .archive-entry:last-child{display:block;margin:0;border:1px solid var(--line);border-radius:14px}
 .pj-empty{padding:28px;text-align:center;color:var(--text-3);border:1px dashed var(--line);border-radius:16px;margin-top:16px}
+.catalog-filter{margin-top:28px}
+.catalog-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.prose .catalog-result{display:flex;flex-direction:column;gap:6px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--bg-elv);color:var(--text);text-decoration:none}
+.prose .catalog-result:hover{border-color:var(--brand-line);color:var(--brand)}
+.catalog-result span{font-size:12px;color:var(--text-3)}
+.prose .catalog-result p{margin:0;color:var(--text-2);font-size:13px;overflow-wrap:anywhere}
 .cat-stats{display:flex;flex-wrap:wrap;gap:12px;margin:32px 0 8px}
 .cat-stats span{flex:1;min-width:120px;padding:16px 18px;border-radius:16px;border:1px solid var(--line);background:var(--bg-alt);color:var(--text-3);font-size:13px}
 .cat-stats b{display:block;font-size:26px;line-height:1.2;color:var(--text);background:linear-gradient(120deg,var(--g1),var(--g2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
@@ -339,6 +366,8 @@ dialog::backdrop{background:#0b0a1270;backdrop-filter:blur(6px)}@keyframes pop{f
   .pj-name{font-size:15px}
 }
 @media (max-width:640px){
+  .browse-tools{flex-wrap:wrap}.browse-tools .pj-filter{flex-basis:100%}
+  .archive-entry{grid-template-columns:1fr;gap:4px}
   .sub-grid{grid-template-columns:1fr 1fr}
   .prose .sub-card{padding:10px 12px;font-size:13px}
   .cat-stats span{min-width:0;padding:12px 14px}.cat-stats b{font-size:21px}

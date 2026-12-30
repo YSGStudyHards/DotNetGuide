@@ -215,7 +215,7 @@ function buildCatalog(file) {
   Object.assign(doc, {
     catalog: { cats, total, subs }, catalogRoot: doc, tocLevels: [2], children: [],
     html: htmlOf($, introNodes) + `<div class="cat-stats"><span><b>${cats.length}</b>大类</span><span><b>${subs}</b>个分类</span><span><b>${total}</b>个项目</span></div>`
-      + cats.map(c => `<h2 id="${escape(c.id)}">${escape(c.name)}</h2><p class="cat-sum">${c.subs.length} 个分类 · ${count(c)} 个项目</p><div class="sub-grid">${c.subs.map(s => `<a class="sub-card" href="${subUrl(s)}"><span>${escape(s.name)}</span><em>${s.rows.length}</em></a>`).join('')}</div>`).join(''),
+      + cats.map(c => `<div class="catalog-group"><h2 id="${escape(c.id)}">${escape(c.name)}</h2><p class="cat-sum">${c.subs.length} 个分类 · ${count(c)} 个项目</p><div class="sub-grid">${c.subs.map(s => `<a class="sub-card" href="${subUrl(s)}"><span>${escape(s.name)}</span><em>${s.rows.length}</em></a>`).join('')}</div></div>`).join(''),
   });
   for (const c of cats) {
     ids.set(c.id, { page: doc, keepHash: true });
@@ -223,7 +223,7 @@ function buildCatalog(file) {
       const slugger = new GithubSlugger();
       for (const r of s.rows) r.id = 'p-' + slugger.slug(r.name);
       const n = s.rows.length;
-      const list = n ? `<label class="pj-filter">${icon('search')}<input type="search" data-filter aria-label="筛选项目" placeholder="在「${escape(s.name)}」中筛选 ${n} 个项目…"><span class="pj-count" data-count>${n} / ${n}</span></label>
+      const list = n ? `<div class="browse-tools"><label class="pj-filter">${icon('search')}<input type="search" data-filter aria-label="筛选项目" placeholder="在「${escape(s.name)}」中筛选 ${n} 个项目…"><span class="pj-count" data-count>${n} / ${n}</span></label>${viewSwitch()}</div>
 <div class="pj-table"><div class="pj-head" aria-hidden="true"><span>项目名称</span><span>项目简介</span><span>详细介绍</span></div>${s.rows.map(r => `<div class="pj-row" id="${escape(r.id)}"><div class="pj-name">${r.nameHtml}</div><div class="pj-desc">${r.desc}</div><div class="pj-links">${r.links}</div></div>`).join('')}</div>
 <p class="pj-empty" hidden>没有匹配的项目，换个关键词试试</p>` : '<p class="pj-empty">该分类暂无项目，欢迎投稿推荐。</p>';
       const page = { slug: s.id, title: s.name, label: s.name, file, cat: c, sub: s, catalogRoot: doc, hideInNav: true, wide: true, date: doc.date, source: subUrl(s), tocLevels: [],
@@ -235,6 +235,53 @@ function buildCatalog(file) {
   }
   docIds.set(file, ids);
 }
+
+function viewSwitch() {
+  return '<div class="view-switch" role="group" aria-label="展示方式"><button type="button" data-view="table" aria-pressed="true">表格</button><button type="button" data-view="cards" aria-pressed="false">卡片</button></div>';
+}
+
+function buildArchive(file, weekly) {
+  const page = docPages.get(file);
+  if (!page) return;
+  const $ = load(page.html, null, false);
+  const nodes = $.root().children().toArray();
+  const start = nodes.findIndex(n => n.name === 'h1' && /^\d{4}年$/.test($(n).text().trim()));
+  if (start < 0) return;
+  page.indexHtml = page.html;
+  page.wide = true;
+  page.presetToc = [];
+  let html = htmlOf($, nodes.slice(0, start));
+  html += `<div class="browse-tools"><label class="pj-filter">${icon('search')}<input type="search" data-archive-filter aria-label="搜索${weekly ? '周刊' : '月刊'}" placeholder="搜索标题、简介或年份月份…"><span class="pj-count" data-archive-count></span></label>${viewSwitch()}</div><p class="pj-empty archive-empty" hidden>没有匹配的内容，换个关键词试试</p><div class="archive">`;
+  let year = '', month = '', issue = '', yearOpen = false, monthOpen = false, issueOpen = false, entryOpen = false;
+  const closeEntry = () => { if (entryOpen) { html += '</div></div>'; entryOpen = false; } };
+  const closeIssue = () => { closeEntry(); if (issueOpen) { html += '</div>'; issueOpen = false; } };
+  const closeMonth = () => { closeIssue(); if (monthOpen) { html += '</div>'; monthOpen = false; } };
+  const closeYear = () => { closeMonth(); if (yearOpen) { html += '</div>'; yearOpen = false; } };
+  for (const n of nodes.slice(start)) {
+    const text = $(n).text().trim();
+    if (n.name === 'h1' && /^\d{4}年$/.test(text)) {
+      closeYear(); year = text; month = ''; issue = '';
+      page.presetToc.push({ id: $(n).attr('id'), text, level: 0 });
+      html += `<div class="archive-year">${$.html(n)}`; yearOpen = true;
+    } else if (n.name === 'h2') {
+      closeMonth(); month = text; issue = '';
+      page.presetToc.push({ id: $(n).attr('id'), text: `${year} ${text}`, level: 1 });
+      html += `<div class="archive-month">${$.html(n)}`; monthOpen = true;
+    } else if (weekly && n.name === 'h3') {
+      closeIssue(); issue = text;
+      html += `<div class="archive-issue">${$.html(n)}`; issueOpen = true;
+    } else if (n.name === (weekly ? 'h4' : 'h3')) {
+      closeEntry();
+      html += `<div class="archive-entry" data-context="${escape(`${year} ${month} ${issue}`)}">${$.html(n)}<div class="archive-content">`; entryOpen = true;
+    } else {
+      html += $.html(n);
+    }
+  }
+  closeYear();
+  page.html = html + '</div>';
+}
+buildArchive('docs/DotNet/DotNetProjectMonthly.md', false);
+buildArchive('docs/DotNet/DotNetWeekly.md', true);
 
 const $readme = render('README.md');
 const overview = { route: 'overview.html', date: dateOf('README.md'), title: $readme('h1').first().text().trim() || 'DotNetGuide', label: '知识库总览', file: 'README.md', source: `${repo}/blob/main/README.md`, html: $readme.html(), tocLevels: [2] };
@@ -297,6 +344,15 @@ for (const g of groups) for (const p of g.pages) {
 }
 const pages = [overview, ...groups.flatMap(g => g.pages).filter(p => !p.href)];
 
+for (const page of pages.filter(p => p.catalog)) {
+  page.indexHtml = page.html;
+  const results = page.children.flatMap(child => child.sub.rows.map(row => {
+    const href = path.posix.relative(path.posix.dirname(page.route), child.route) + `#${encodeURIComponent(row.id)}`;
+    return `<a class="catalog-result" data-raw href="${escape(href)}" data-search="${escape(`${child.cat.name} ${child.label} ${row.name} ${row.descText}`)}"><strong>${escape(row.name)}</strong><span>${escape(child.cat.name)} · ${escape(child.label)}</span><p>${escape(row.descText)}</p></a>`;
+  })).join('');
+  page.html = page.html.replace('<div class="cat-stats">', `<label class="pj-filter catalog-filter">${icon('search')}<input type="search" data-catalog-filter aria-label="搜索项目和分类" placeholder="搜索项目名称、简介或分类…"><span class="pj-count" data-catalog-count></span></label><div class="catalog-results" hidden>${results}</div><p class="pj-empty catalog-empty" hidden>没有匹配的项目，换个关键词试试</p><div class="cat-stats">`);
+}
+
 function localLink(value, file, pageRoute) {
   let u;
   try { u = new URL(value, `${repo}/blob/main/${encode(file)}`); } catch { return value; }
@@ -327,6 +383,7 @@ function indexPage(page) {
     return;
   }
   const $ = load(page.indexHtml ?? page.html, null, false);
+  if (page.catalog) $('.catalog-group').each((_, group) => $(group).replaceWith($(group).contents()));
   const where = page.group ? `${page.group.name} · ${page.label}` : page.label;
   let entry = { title: page.title, id: '', body: '' };
   const flush = () => {
