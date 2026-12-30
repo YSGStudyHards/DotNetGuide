@@ -1040,11 +1040,11 @@
 
 
 #### 开源游戏项目
-|  ✍   |                        项目名称和地址                        |                           项目简介                           |       项目详细介绍（文档、文章、源码地址）        |
+|  ✍   |                        项目名称和地址                       |                           项目简介                           |       项目详细介绍（文档、文章、源码地址）        |
 | :--: | :----------------------------------------------------------: | :----------------------------------------------------------: | :-----------------------------------------------: |
 |  1   | [SeeSharpSnake](https://github.com/MichalStrehovsky/SeeSharpSnake) |     一款由C#语言编写的仅有8KB大小的简易贪吃蛇开源游戏。      | https://github.com/MichalStrehovsky/SeeSharpSnake |
 |  2   |            [JYX2](https://github.com/jynew/jynew)            | JYX2一个基于 C# Unity 开发的金庸群侠传 3D 重制版是一个回合制战棋战斗开放世界RPG游戏，它是一个非盈利游戏项目，项目目标为重制经典游戏《金庸群侠传》（在线玩DOS原版）并支持后续一系列MOD和二次开发。你可以在PC、MAC或移动手机平台(或其他支持平台)游玩。 |          https://github.com/jynew/jynew           |
-|  3   |                                                              |                                                              |                                                   |
+|  3   | [minimaze](https://github.com/MichalStrehovsky/minimaze)     |  minimaze 是一个用 C# 编写的小型图形游戏，集成一个 1936 字节的可执行文件，不需要 .NET 运行时。    |          https://github.com/MichalStrehovsky/minimaze                                     |
 |  4   |                                                              |                                                              |                                                   |
 |  5   |                                                              |                                                              |                                                   |
 |  6   |                                                              |                                                              |                                                   |
