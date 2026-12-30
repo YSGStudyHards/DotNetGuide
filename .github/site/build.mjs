@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Marked, marked } from 'marked';
 import { load } from 'cheerio';
@@ -23,6 +24,9 @@ const write = (p, data) => {
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.writeFileSync(dest, data);
 };
+const assetVersions = Object.fromEntries(['style.css', 'app.js'].map(file => [
+  file, createHash('sha256').update(fs.readFileSync(path.join(here, file))).digest('hex').slice(0, 12),
+]));
 fs.rmSync(out, { recursive: true, force: true });
 
 const intro = '记录、收集和总结 C#/.NET/.NET Core 基础知识、学习路线、开发实战、编程技巧练习、学习视频、文章、书籍、项目框架、社区组织、开发必备工具、技术前沿周刊、常见面试题、面试须知、简历模板、人才招聘，以及自己在学习和工作中的一些微薄见解。';
@@ -478,7 +482,7 @@ function shell(page, title, current, body) {
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="description" content="DotNetGuide：C#/.NET/.NET Core 学习、工作、面试指南。${escape(intro)}"><meta name="theme-color" content="#512bd4">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-<title>${escape(title)}</title><link rel="icon" href="${base}logo.svg" type="image/svg+xml"><link rel="stylesheet" href="${base}style.css"><script src="${base}app.js"></script></head>
+<title>${escape(title)}</title><link rel="icon" href="${base}logo.svg" type="image/svg+xml"><link rel="stylesheet" href="${base}style.css?v=${assetVersions['style.css']}"><script src="${base}app.js?v=${assetVersions['app.js']}"></script></head>
 <body class="${current ? 'is-reader' : 'is-home'}" data-base="${base}">
 <header class="topbar"><div class="progress" id="progress"></div><div class="bar">
 <button class="icon-btn menu" id="menu" aria-label="打开导航" aria-controls="sidebar" aria-expanded="false">${icon('menu')}</button>

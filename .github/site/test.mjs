@@ -3,12 +3,24 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { load } from 'cheerio';
 import { marked } from 'marked';
 import GithubSlugger from 'github-slugger';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
+
+test('browsing pages use versioned assets and expose view controls', () => {
+  const version = file => createHash('sha256').update(fs.readFileSync(path.join(here, file))).digest('hex').slice(0, 12);
+  for (const route of ['projects/blazor-ui库.html', 'projects/monthly.html', 'weekly/index.html']) {
+    const output = load(fs.readFileSync(path.join(here, 'dist', route), 'utf8'));
+    assert.equal(output('link[rel="stylesheet"]').attr('href'), `../style.css?v=${version('style.css')}`);
+    assert.equal(output('script[src]').attr('src'), `../app.js?v=${version('app.js')}`);
+    assert.equal(output('.view-switch button[data-view="table"]').length, 1);
+    assert.equal(output('.view-switch button[data-view="cards"]').length, 1);
+  }
+});
 
 for (const [source, route, entryLevel] of [
   ['docs/DotNet/DotNetProjectMonthly.md', 'projects/monthly.html', 'h3'],
