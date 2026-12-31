@@ -11,6 +11,16 @@ import GithubSlugger from 'github-slugger';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
 
+test('navigation marks the current page and groups additional links', () => {
+  const project = load(fs.readFileSync(path.join(here, 'dist/projects/index.html'), 'utf8'));
+  assert.equal(project('.nav > a[aria-current="page"]').text(), '项目精选');
+  const overview = load(fs.readFileSync(path.join(here, 'dist/overview.html'), 'utf8'));
+  assert.equal(overview('.more > button').attr('aria-controls'), 'more-nav');
+  assert.equal(overview('.mega-top[aria-current="page"]').length, 1);
+  assert.deepEqual(overview('.mega-group h2').toArray().map(node => overview(node).text()), ['开发资源', '技术拓展']);
+  assert.ok(overview('.mega-group .mega-links a').length > 2);
+});
+
 test('browsing pages use versioned assets and expose view controls', () => {
   const version = file => createHash('sha256').update(fs.readFileSync(path.join(here, file))).digest('hex').slice(0, 12);
   for (const route of ['projects/blazor-ui库.html', 'projects/monthly.html', 'weekly/index.html']) {
