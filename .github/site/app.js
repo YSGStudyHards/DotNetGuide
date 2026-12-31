@@ -22,7 +22,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const set = open => { wrap?.classList.toggle('open', open); btn?.setAttribute('aria-expanded', open); };
     btn?.addEventListener('click', () => set(!wrap.classList.contains('open')));
     document.addEventListener('click', e => { if (wrap && !wrap.contains(e.target)) set(false); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+    wrap?.addEventListener('focusout', e => {
+      if (e.relatedTarget && !wrap.contains(e.relatedTarget)) set(false);
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || !wrap?.classList.contains('open')) return;
+      set(false);
+      if (wrap.contains(document.activeElement)) btn.focus();
+    });
   };
   popup($('.theme-wrap'), $('#theme'));
   document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => prefs.set('theme', b.dataset.mode)));
