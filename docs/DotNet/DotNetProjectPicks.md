@@ -1657,7 +1657,7 @@
 |  4  | [ DMSkin-CloudMusic](https://github.com/944095635/DMSkin-CloudMusic) |            网易云音乐-用WPF来做网易云音乐客户端。            |    https://github.com/944095635/DMSkin-CloudMusic    |
 |  5  |   [Bili.Copilot](https://github.com/Richasy/Bili.Copilot)    | B站第三方 Windows 桌面客户端，使用 Windows App SDK 构建的原生高颜值应用。 |       https://github.com/Richasy/Bili.Copilot        |
 |  6   |           [Dopamine](https://github.com/digimezzo/dopamine-windows)                                         |                  Dopamine 是一款音乐播放器，旨在让音乐的组织和播放过程尽可能简单、美观。该软件是用 C#语言编写的，同时使用了 CSCore 音频库来提供音频处理功能。                                            |              https://github.com/digimezzo/dopamine-windows                        |
-|  7   |                                                     |                                                              |                                      |
+|  7   | [AudioGrab](https://github.com/Yang-YTY123/audiograb-video-audio-extractor) | C#/.NET 10开源（MIT License）、免费的 Windows 桌面工具，基于 WinForms/WPF，从视频中提取 192 kbps MP3 音频，支持批量队列、失败重试和可选的提取前剪辑。 | https://github.com/Yang-YTY123/audiograb-video-audio-extractor |
 |  8   |                                                     |                                                              |                                      |
 |  9   |                                                     |                                                              |                                      |
 |  10  |                                                     |                                                              |                                      |
