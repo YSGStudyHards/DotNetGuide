@@ -13,12 +13,18 @@ const root = path.resolve(here, '../..');
 
 test('navigation marks the current page and groups additional links', () => {
   const project = load(fs.readFileSync(path.join(here, 'dist/projects/index.html'), 'utf8'));
-  assert.equal(project('.nav > a[aria-current="page"]').text(), '项目精选');
+  assert.equal(project('.nav > a[aria-current]').text(), '项目精选');
   const overview = load(fs.readFileSync(path.join(here, 'dist/overview.html'), 'utf8'));
   assert.equal(overview('.more > button').attr('aria-controls'), 'more-nav');
-  assert.equal(overview('.mega-top[aria-current="page"]').length, 1);
-  assert.deepEqual(overview('.mega-group h2').toArray().map(node => overview(node).text()), ['开发资源', '技术拓展']);
-  assert.ok(overview('.mega-group .mega-links a').length > 2);
+  assert.equal(overview('.mega-links [aria-current="page"]').text(), '知识库总览');
+  const study = load(fs.readFileSync(path.join(here, 'dist/study/index.html'), 'utf8'));
+  assert.equal(study('.more > button.current').length, 1);
+  assert.equal(study('.mega-links [aria-current]').text(), '拾遗补漏');
+  const home = load(fs.readFileSync(path.join(here, 'dist/index.html'), 'utf8'));
+  const links = home('.nav a').toArray().map(node => home(node).attr('href'));
+  for (const node of home('.col-card, .more-grid .chips a')) {
+    assert.ok(links.includes(home(node).attr('href')), home(node).text());
+  }
 });
 
 test('browsing pages use versioned assets and expose view controls', () => {

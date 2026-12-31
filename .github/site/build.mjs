@@ -449,11 +449,14 @@ const first = g => g.pages[0];
 const externalIcon = page => page.href ? icon('external', 'external-mark') : '';
 
 function topnav(base, current) {
-  const inMore = current && (current === overview || liveMore.includes(current.group));
-  return `<nav class="nav" aria-label="栏目">${liveColumns.map(c => `<a href="${link(first(c), base)}"${current?.group === c ? ' aria-current="page"' : ''}>${escape(c.name)}${externalIcon(first(c))}</a>`).join('')}
+  const primary = liveColumns.slice(0, 7);
+  const inMore = current && !primary.includes(current.group);
+  const columnLink = c => `<a href="${link(first(c), base)}"${current?.group === c ? ' aria-current="true"' : ''}>${escape(c.name)}${externalIcon(first(c))}</a>`;
+  return `<nav class="nav" aria-label="栏目">${primary.map(columnLink).join('')}
 <div class="more"><button type="button" aria-expanded="false" aria-controls="more-nav"${inMore ? ' class="current"' : ''}>更多${icon('down')}</button><div class="mega" id="more-nav">
-<a class="mega-top" href="${link(overview, base)}"${current === overview ? ' aria-current="page"' : ''}>${icon('home')}<span><b>知识库总览</b><small>完整 README 一站式浏览</small></span>${icon('arrow')}</a>
-<div class="mega-cols">${liveMore.map(g => `<section class="mega-group" data-c="${g.key}"><h2><span class="ic">${icon(g.icon)}</span>${escape(g.name)}</h2><div class="mega-links">${g.pages.map(p => `<a href="${link(p, base)}"${p === current ? ' aria-current="page"' : ''}>${escape(p.label)}${externalIcon(p)}</a>`).join('')}</div></section>`).join('')}</div></div></div></nav>`;
+<section class="mega-group"><h2>${icon('layers')}更多栏目</h2><div class="mega-links">
+<a href="${link(overview, base)}"${current_(overview, current)}>知识库总览</a>${liveColumns.slice(primary.length).map(columnLink).join('')}</div></section>
+${liveMore.map(g => `<section class="mega-group" data-c="${g.key}"><h2>${icon(g.icon)}${escape(g.name)}</h2><div class="mega-links">${g.pages.map(p => `<a href="${link(p, base)}"${current_(p, current)}>${escape(p.label)}${externalIcon(p)}</a>`).join('')}</div></section>`).join('')}</div></div></nav>`;
 }
 const current_ = (p, current) => p === current ? ' aria-current="page"' : '';
 const solo = (g, base, current) => `<a class="solo" data-c="${g.key}" href="${link(first(g), base)}"${current_(first(g), current)}><span class="ic">${icon(g.icon)}</span>${escape(g.name)}${externalIcon(first(g))}</a>`;
